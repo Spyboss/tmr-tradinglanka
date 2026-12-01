@@ -6,6 +6,7 @@ import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
 import { formatColomboDateShort } from '../utils/dateFormat.js';
+import { applyDocumentMetadata, PDF_VERSION } from '../services/pdfMetadata.js';
 
 const router = Router();
 
@@ -126,7 +127,14 @@ router.get('/finance-company-sales/pdf', authenticate, async (req: AuthRequest, 
     const dealerName = branding?.dealerName || 'TMR TRADING LANKA (Pvt) Ltd';
     const logoBuffer = await loadLogoBuffer(branding?.logoUrl);
 
-    const doc = new PDFDocument({ margin: 50, size: 'A4', layout: 'landscape' });
+    const doc = new PDFDocument({ margin: 50, size: 'A4', layout: 'landscape', pdfVersion: PDF_VERSION });
+
+    applyDocumentMetadata(doc, {
+      kind: `Finance Company Sales Report (${financeCompany})`,
+      subject: 'Finance company sales report',
+      issuer: dealerName,
+      keywords: [dealerName, financeCompany]
+    });
 
     res.setHeader('Content-Type', 'application/pdf');
     res.setHeader('Content-Disposition', `attachment; filename="finance-company-sales-${financeCompany.replace(/\s+/g, '-')}.pdf"`);

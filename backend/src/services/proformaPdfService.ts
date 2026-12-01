@@ -3,6 +3,7 @@ import http from 'http';
 import https from 'https';
 import Branding from '../models/Branding.js';
 import { renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
+import { applyDocumentMetadata, PDF_VERSION } from './pdfMetadata.js';
 import { formatColomboDate } from '../utils/dateFormat.js';
 
 type ProformaPayload = {
@@ -65,7 +66,16 @@ export const generateProformaPDF = async (bill: BillForProforma): Promise<Buffer
 
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true });
+      const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true, pdfVersion: PDF_VERSION });
+
+      applyDocumentMetadata(doc, {
+        kind: 'Proforma Invoice',
+        number: proforma.documentNumber,
+        subject: 'Proforma invoice',
+        issuer: branding.dealerName,
+        keywords: [branding.dealerName]
+      });
+
       const buffers: Buffer[] = [];
 
       doc.on('data', buffers.push.bind(buffers));

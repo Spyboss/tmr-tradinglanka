@@ -1,6 +1,7 @@
 import PDFDocument from 'pdfkit';
 import Branding from '../models/Branding.js';
 import { getDocumentAttributionHeight, renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
+import { applyDocumentMetadata, PDF_VERSION } from './pdfMetadata.js';
 
 interface BikeInventoryItem {
   _id: any;
@@ -37,7 +38,8 @@ export const generateInventoryPDF = async (inventoryData: InventoryData, userId?
         margin: 40,
         size: 'A4',
         layout: 'portrait',
-        bufferPages: true
+        bufferPages: true,
+        pdfVersion: PDF_VERSION
       });
 
       // Set up streams to capture PDF data
@@ -80,6 +82,13 @@ export const generateInventoryPDF = async (inventoryData: InventoryData, userId?
       // Start adding content to the PDF (after branding loads)
       (async () => {
         const branding = await loadBranding();
+        applyDocumentMetadata(doc, {
+          kind: 'Inventory Report',
+          number: inventoryData.reportGenerated.toLocaleDateString('en-GB'),
+          subject: 'Stock inventory report',
+          issuer: branding.dealerName,
+          keywords: [branding.dealerName]
+        });
         generateInventoryHeader(doc, inventoryData.reportGenerated, branding);
         generateInventoryTable(doc, inventoryData.inventoryItems);
         generateTotalRow(doc, inventoryData.totalAvailable);
