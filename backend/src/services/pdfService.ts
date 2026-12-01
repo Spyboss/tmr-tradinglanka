@@ -571,8 +571,7 @@ const generateFooter = (doc: PDFKit.PDFDocument, footerMetrics: FooterMetrics): 
   currentY += footerMetrics.lineGap;
   renderDocumentAttribution(doc, {
     left: footerMetrics.left,
-    width: footerMetrics.width,
-    y: currentY
+    width: footerMetrics.width
   });
 };
 

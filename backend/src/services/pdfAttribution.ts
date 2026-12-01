@@ -1,4 +1,4 @@
-const DEFAULT_DOCUMENT_ATTRIBUTION = 'Generated through UHADEV DMS (Dealership Management System) — dms.uhadev.com';
+const DEFAULT_DOCUMENT_ATTRIBUTION = 'Generated through UHADEV DMS (Dealership Management System), dms.uhadev.com';
 
 export const getDocumentAttributionText = (): string => {
   const value = process.env.PDF_DOCUMENT_ATTRIBUTION?.trim();

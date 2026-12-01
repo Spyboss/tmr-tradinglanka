@@ -145,27 +145,27 @@ router.get('/finance-company-sales/pdf', authenticate, async (req: AuthRequest, 
         doc.fontSize(20).fillColor('#444444').font('Helvetica-Bold')
           .text(dealerName, leftMargin + 85, y, { width: usableWidth - 85 });
         doc.fontSize(11).fillColor('#666666').font('Helvetica')
-          .text(`Finance Company Sales Report — ${financeCompany}`, leftMargin + 85, y + 22, { width: usableWidth - 85 });
+          .text(`Finance Company Sales Report: ${financeCompany}`, leftMargin + 85, y + 22, { width: usableWidth - 85 });
         doc.fontSize(9).fillColor('#999999')
-          .text(`Period: ${fromDate ? formatDate(fromDate) : 'All time'} — ${toDate ? formatDate(toDate) : 'All time'}`, leftMargin + 85, y + 38, { width: usableWidth - 85 });
+          .text(`Period: ${fromDate ? formatDate(fromDate) : 'All time'} to ${toDate ? formatDate(toDate) : 'All time'}`, leftMargin + 85, y + 38, { width: usableWidth - 85 });
         y += 60;
       } catch {
         y = 40;
         doc.fontSize(20).fillColor('#444444').font('Helvetica-Bold')
           .text(dealerName, leftMargin, y, { align: 'center', width: usableWidth });
         doc.fontSize(11).fillColor('#666666').font('Helvetica')
-          .text(`Finance Company Sales Report — ${financeCompany}`, leftMargin, y + 24, { align: 'center', width: usableWidth });
+          .text(`Finance Company Sales Report: ${financeCompany}`, leftMargin, y + 24, { align: 'center', width: usableWidth });
         doc.fontSize(9).fillColor('#999999')
-          .text(`Period: ${fromDate ? formatDate(fromDate) : 'All time'} — ${toDate ? formatDate(toDate) : 'All time'}`, leftMargin, y + 40, { align: 'center', width: usableWidth });
+          .text(`Period: ${fromDate ? formatDate(fromDate) : 'All time'} to ${toDate ? formatDate(toDate) : 'All time'}`, leftMargin, y + 40, { align: 'center', width: usableWidth });
         y += 62;
       }
     } else {
       doc.fontSize(20).fillColor('#444444').font('Helvetica-Bold')
         .text(dealerName, leftMargin, y, { align: 'center', width: usableWidth });
       doc.fontSize(11).fillColor('#666666').font('Helvetica')
-        .text(`Finance Company Sales Report — ${financeCompany}`, leftMargin, y + 24, { align: 'center', width: usableWidth });
+        .text(`Finance Company Sales Report: ${financeCompany}`, leftMargin, y + 24, { align: 'center', width: usableWidth });
       doc.fontSize(9).fillColor('#999999')
-        .text(`Period: ${fromDate ? formatDate(fromDate) : 'All time'} — ${toDate ? formatDate(toDate) : 'All time'}`, leftMargin, y + 40, { align: 'center', width: usableWidth });
+        .text(`Period: ${fromDate ? formatDate(fromDate) : 'All time'} to ${toDate ? formatDate(toDate) : 'All time'}`, leftMargin, y + 40, { align: 'center', width: usableWidth });
       y += 62;
     }
 
@@ -287,7 +287,7 @@ router.get('/finance-company-sales/pdf', authenticate, async (req: AuthRequest, 
     // Footer
     doc.fontSize(7).fillColor('#999999').font('Helvetica')
       .text(
-        `Software solution by UHADEV — ${formatColomboDateShort(new Date())} ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', hour: '2-digit', minute: '2-digit' }).format(new Date())}`,
+        `Software solution by UHADEV. Generated ${formatColomboDateShort(new Date())} ${new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Colombo', hour: '2-digit', minute: '2-digit' }).format(new Date())}`,
         leftMargin, pageHeight - doc.page.margins.bottom - 20, { align: 'center', width: usableWidth }
       );
 
