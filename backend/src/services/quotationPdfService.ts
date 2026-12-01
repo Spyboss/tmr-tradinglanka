@@ -3,7 +3,7 @@ import Branding from '../models/Branding.js';
 import { IQuotation } from '../models/Quotation.js';
 import http from 'http';
 import https from 'https';
-import { getDocumentAttributionTop, renderDocumentAttribution } from './pdfAttribution.js';
+import { getDocumentAttributionTop, renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
 import { formatColomboDate } from '../utils/dateFormat.js';
 
 // Fetch remote logo into a Buffer with size and time safeguards
@@ -543,21 +543,10 @@ export const generateQuotationPDF = async (quotation: IQuotation): Promise<Buffe
           width: attributionWidth
         });
 
-        // Page numbers, drawn right-aligned in the same footer band as the
-        // attribution. Only documents that actually span multiple pages get
-        // them — "Page 1 of 1" on a one-page invoice is noise. Written after
-        // the body so the total is known, onto each buffered page in turn.
-        const pageRange = doc.bufferedPageRange();
-        if (pageRange.count > 1) {
-          for (let i = 0; i < pageRange.count; i++) {
-            doc.switchToPage(pageRange.start + i);
-            const y = getDocumentAttributionTop(doc, attributionWidth);
-            doc.font('Helvetica').fontSize(7).fillColor('#9ca3af');
-            const label = `Page ${i + 1} of ${pageRange.count}`;
-            const x = 50 + Math.max(attributionWidth - doc.widthOfString(label), 0);
-            doc.text(label, x, y, { lineBreak: false });
-          }
-        }
+        // Page numbers, right-aligned in the same footer band as the
+        // attribution. Shared stamper: only documents that span more than one
+        // page get them, and every page gets one.
+        stampPageNumbers(doc, { left: 50, width: attributionWidth });
 
         // Finalize the PDF
         doc.end();

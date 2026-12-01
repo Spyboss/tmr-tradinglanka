@@ -1,6 +1,6 @@
 import PDFDocument from 'pdfkit';
 import Branding from '../models/Branding.js';
-import { getDocumentAttributionHeight, renderDocumentAttribution } from './pdfAttribution.js';
+import { getDocumentAttributionHeight, renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
 
 interface BikeInventoryItem {
   _id: any;
@@ -36,7 +36,8 @@ export const generateInventoryPDF = async (inventoryData: InventoryData, userId?
       const doc = new PDFDocument({
         margin: 40,
         size: 'A4',
-        layout: 'portrait'
+        layout: 'portrait',
+        bufferPages: true
       });
 
       // Set up streams to capture PDF data
@@ -84,6 +85,7 @@ export const generateInventoryPDF = async (inventoryData: InventoryData, userId?
         generateTotalRow(doc, inventoryData.totalAvailable);
         generateActionItems(doc, inventoryData.insights);
         generateSignatureSection(doc, branding);
+        stampPageNumbers(doc, { left: 40, width: 515 });
         doc.end();
       })();
     } catch (error) {

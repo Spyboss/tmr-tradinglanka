@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
-import { renderDocumentAttribution } from './pdfAttribution.js';
+import { renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -90,7 +90,7 @@ export const generateWarrantyPDF = async (claim: any): Promise<Buffer> => {
 
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ size: 'A4', margin: 40 });
+      const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true });
       const buffers: Buffer[] = [];
 
       doc.on('data', buffers.push.bind(buffers));
@@ -395,6 +395,7 @@ export const generateWarrantyPDF = async (claim: any): Promise<Buffer> => {
         width: contentWidth
       });
 
+      stampPageNumbers(doc, { left: startX, width: contentWidth });
       doc.end();
     } catch (error) {
       reject(error);
