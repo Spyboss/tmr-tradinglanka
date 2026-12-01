@@ -49,3 +49,37 @@ export const renderDocumentAttribution = (
   const textWidth = doc.widthOfString(text);
   doc.text(text, left + Math.max((width - textWidth) / 2, 0), y, { lineBreak: false });
 };
+
+/**
+ * Stamp "Page X of Y" onto every buffered page, right-aligned in the same
+ * footer band the attribution uses. A single-page document gets nothing:
+ * "Page 1 of 1" is noise on a receipt.
+ *
+ * The document must be created with { bufferPages: true }. Without buffering
+ * there are no pages to walk, so this is a no-op rather than a crash — the
+ * missing numbers are the symptom, not a broken PDF.
+ */
+export const stampPageNumbers = (
+  doc: PDFKit.PDFDocument,
+  options?: {
+    left?: number;
+    width?: number;
+  }
+): void => {
+  const range = doc.bufferedPageRange();
+  if (range.count < 2) return;
+
+  const left = options?.left ?? doc.page.margins.left;
+  const width = options?.width ?? doc.page.width - doc.page.margins.left - doc.page.margins.right;
+
+  for (let i = 0; i < range.count; i += 1) {
+    doc.switchToPage(range.start + i);
+
+    const label = `Page ${i + 1} of ${range.count}`;
+    const y = getDocumentAttributionTop(doc, width);
+
+    doc.font('Helvetica').fontSize(7).fillColor('#9ca3af');
+    const x = left + Math.max(width - doc.widthOfString(label), 0);
+    doc.text(label, x, y, { lineBreak: false });
+  }
+};

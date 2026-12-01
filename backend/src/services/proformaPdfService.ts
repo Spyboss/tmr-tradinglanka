@@ -2,7 +2,7 @@ import PDFDocument from 'pdfkit';
 import http from 'http';
 import https from 'https';
 import Branding from '../models/Branding.js';
-import { renderDocumentAttribution } from './pdfAttribution.js';
+import { renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
 import { formatColomboDate } from '../utils/dateFormat.js';
 
 type ProformaPayload = {
@@ -65,7 +65,7 @@ export const generateProformaPDF = async (bill: BillForProforma): Promise<Buffer
 
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ margin: 40, size: 'A4' });
+      const doc = new PDFDocument({ margin: 40, size: 'A4', bufferPages: true });
       const buffers: Buffer[] = [];
 
       doc.on('data', buffers.push.bind(buffers));
@@ -123,6 +123,7 @@ export const generateProformaPDF = async (bill: BillForProforma): Promise<Buffer
       y += 28;
       renderSignatureArea(doc, { y, left, contentWidth, branding });
 
+      stampPageNumbers(doc, { left, width: contentWidth });
       doc.end();
     } catch (error) {
       reject(error);

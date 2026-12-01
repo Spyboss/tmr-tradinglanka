@@ -3,7 +3,7 @@ import { Readable } from 'stream';
 import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
-import { getDocumentAttributionHeight, renderDocumentAttribution } from './pdfAttribution.js';
+import { getDocumentAttributionHeight, renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
 import { formatColomboDate } from '../utils/dateFormat.js';
 
 type FooterMetrics = {
@@ -32,7 +32,7 @@ export const generatePDF = async (bill: any): Promise<Buffer> => {
   return new Promise((resolve, reject) => {
     try {
       // Create a document
-      const doc = new PDFDocument({ margin: 50, size: 'A4' });
+      const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true });
 
       // Set up streams to capture PDF data
       const buffers: Buffer[] = [];
@@ -51,6 +51,7 @@ export const generatePDF = async (bill: any): Promise<Buffer> => {
       generateCustomerInformation(doc, bill);
       generateInvoiceTable(doc, bill, footerMetrics);
       generateFooter(doc, footerMetrics);
+      stampPageNumbers(doc, { left: footerMetrics.left, width: footerMetrics.width });
 
       // Finalize the PDF
       doc.end();
