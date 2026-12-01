@@ -11,9 +11,9 @@ export const formatColomboDate = (value?: string | Date | null): string => {
 };
 
 export const formatColomboDateShort = (value?: string | Date | null): string => {
-  if (!value) return '—';
+  if (!value) return 'N/A';
   const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '—';
+  if (Number.isNaN(d.getTime())) return 'N/A';
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Colombo',
     day: '2-digit',
