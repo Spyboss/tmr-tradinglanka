@@ -4,6 +4,7 @@ import { IQuotation } from '../models/Quotation.js';
 import http from 'http';
 import https from 'https';
 import { getDocumentAttributionTop, renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
+import { applyDocumentMetadata, PDF_VERSION } from './pdfMetadata.js';
 import { formatColomboDate } from '../utils/dateFormat.js';
 
 // Fetch remote logo into a Buffer with size and time safeguards
@@ -69,7 +70,8 @@ export const generateQuotationPDF = async (quotation: IQuotation): Promise<Buffe
         margins: { top: 50, left: 50, right: 50, bottom: 18 },
         // Pages stay buffered so "Page X of Y" can be written onto every page
         // once the final page count is known.
-        bufferPages: true
+        bufferPages: true,
+        pdfVersion: PDF_VERSION
       });
 
       // Set up streams to capture PDF data
@@ -116,6 +118,15 @@ export const generateQuotationPDF = async (quotation: IQuotation): Promise<Buffe
 
       (async () => {
         const branding = await loadBranding();
+        const documentKind = quotation.type === 'invoice' ? 'Invoice' : 'Quotation';
+
+        applyDocumentMetadata(doc, {
+          kind: documentKind,
+          number: quotation.quotationNumber,
+          subject: quotation.type === 'invoice' ? 'Sales invoice' : 'Price quotation',
+          issuer: branding.dealerName,
+          keywords: [branding.dealerName]
+        });
 
         // Company header with optional logo
         const topY = 40;

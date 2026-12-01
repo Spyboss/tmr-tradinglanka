@@ -3,6 +3,7 @@ import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
 import { renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
+import { applyDocumentMetadata, PDF_VERSION } from './pdfMetadata.js';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -90,7 +91,16 @@ export const generateWarrantyPDF = async (claim: any): Promise<Buffer> => {
 
   return new Promise((resolve, reject) => {
     try {
-      const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true });
+      const doc = new PDFDocument({ size: 'A4', margin: 40, bufferPages: true, pdfVersion: PDF_VERSION });
+
+      applyDocumentMetadata(doc, {
+        kind: 'Warranty Claim',
+        number: claim?.formNumber,
+        subject: 'Warranty claim form',
+        issuer: branding.dealerName,
+        keywords: [branding.dealerName]
+      });
+
       const buffers: Buffer[] = [];
 
       doc.on('data', buffers.push.bind(buffers));

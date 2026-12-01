@@ -56,8 +56,10 @@ All notable changes to this project are documented in this file. The format foll
 - Inventory selection and auto-create in bill edit form — users can change the linked inventory item or auto-create a new one when editing a bill.
 - Privacy (`/privacy`) and Terms (`/terms`) pages, plus a real 404 route.
 - Login form "remember me" stores the email address only and prefills it on the next visit.
+- **PDF document metadata** - every generated document now reports its title, document number, issuing dealer, subject, keywords, creator and producer in both the Info dictionary and the XMP packet, so viewers show a real title and document-management tools can index the file. Customer details are deliberately excluded. Shared helper: `backend/src/services/pdfMetadata.ts`.
 
 ### Changed
+- All generated PDFs are declared as PDF 1.4 instead of PDFKit's 1.3 default, the first version that carries an XMP metadata packet.
 - Dashboard cards restructured: Bills + New Bill merged into one card, Warranty Claims pulled out of Reports into its own card. Reports card reserved for future reporting entry points.
 - "Manage Models" link removed from navbar (now accessible via Dashboard Settings card for admins).
 - Finance company table uses proportional column widths (35% Name, 42% Address, 15% Contact, 100px Actions) with icon-only action buttons and Tooltip labels for a clean layout.

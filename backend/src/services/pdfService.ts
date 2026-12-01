@@ -4,6 +4,7 @@ import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
 import { getDocumentAttributionHeight, renderDocumentAttribution, stampPageNumbers } from './pdfAttribution.js';
+import { applyDocumentMetadata, PDF_VERSION } from './pdfMetadata.js';
 import { formatColomboDate } from '../utils/dateFormat.js';
 
 type FooterMetrics = {
@@ -32,7 +33,15 @@ export const generatePDF = async (bill: any): Promise<Buffer> => {
   return new Promise((resolve, reject) => {
     try {
       // Create a document
-      const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true });
+      const doc = new PDFDocument({ margin: 50, size: 'A4', bufferPages: true, pdfVersion: PDF_VERSION });
+
+      applyDocumentMetadata(doc, {
+        kind: 'Invoice',
+        number: bill.billNumber || bill.bill_number,
+        subject: 'Sales invoice',
+        issuer: branding.dealerName,
+        keywords: [branding.dealerName]
+      });
 
       // Set up streams to capture PDF data
       const buffers: Buffer[] = [];
