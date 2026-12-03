@@ -79,8 +79,8 @@ describe('GET /api/reports/sales-export', () => {
     // Excel's General formatting instead of becoming numbers.
     expect(rows[1]).toBe('15/01/2026,Nimal Perera,"No 12, Main Street, Negombo",TMR X1,"=""CH123""","=""MO456""",CASH,,,');
 
-    // Leasing: partner name present, embedded quotes doubled.
-    expect(rows[2]).toBe('20/02/2026,"Kamala ""K"" Silva",Kandy Road,TMR E5,"=""CH789""","=""MO012""",LEASE,LOLC Finance,,');
+    // Leasing: the partner appears by its export code, embedded quotes doubled.
+    expect(rows[2]).toBe('20/02/2026,"Kamala ""K"" Silva",Kandy Road,TMR E5,"=""CH789""","=""MO012""",LEASE,LOLC,,');
 
     // Cancelled bills are not sales.
     expect(captured[0].status).toEqual({ $ne: 'cancelled' });

@@ -7,6 +7,7 @@ import https from 'https';
 import http from 'http';
 import { formatColomboDate, formatColomboDateShort, formatColomboIsoDate } from '../utils/dateFormat.js';
 import { CSV_BOM, CSV_EOL, asExcelText, toCsvRow } from '../utils/csv.js';
+import { shortFinanceCompanyName } from '../utils/financeCompanyShortName.js';
 import { applyDocumentMetadata, PDF_VERSION } from '../services/pdfMetadata.js';
 
 const router = Router();
@@ -394,7 +395,7 @@ router.get('/sales-export', authenticate, async (req: AuthRequest, res: Response
         asExcelText(bill.chassisNumber),
         asExcelText(bill.motorNumber),
         bill.billType === 'cash' ? 'CASH' : 'LEASE',
-        bill.proforma?.financeCompanyName || '',
+        shortFinanceCompanyName(bill.proforma?.financeCompanyName),
         '', // COMPANY INCENTIVE: not captured in the database, left for the spreadsheet
         '', // LEASING INCENTIVE: not captured in the database, left for the spreadsheet
       ]) + CSV_EOL);
