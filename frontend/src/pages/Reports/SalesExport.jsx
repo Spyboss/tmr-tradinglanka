@@ -4,7 +4,7 @@ import { Table, Button, Card, Typography, DatePicker, Tag, message } from 'antd'
 import { ArrowLeftOutlined, DownloadOutlined } from '@ant-design/icons';
 import dayjs from 'dayjs';
 import reportService from '../../services/reportService';
-import { formatColomboDateLong } from '../../utils/formatDate';
+import { formatColomboDate } from '../../utils/formatDate';
 
 const { Title, Text } = Typography;
 const { RangePicker } = DatePicker;
@@ -80,7 +80,7 @@ const SalesExport = () => {
   };
 
   const columns = [
-    { title: 'DATE', key: 'billDate', width: 130, render: (_, r) => formatColomboDateLong(r.billDate) },
+    { title: 'DATE', key: 'billDate', width: 130, render: (_, r) => formatColomboDate(r.billDate) },
     { title: 'CUSTOMER NAME', dataIndex: 'customerName', key: 'customerName', width: 180, ellipsis: true },
     { title: 'ADDRESS', dataIndex: 'customerAddress', key: 'customerAddress', width: 220, ellipsis: true },
     { title: 'MODEL', dataIndex: 'bikeModel', key: 'bikeModel', width: 130 },

@@ -23,3 +23,23 @@ export const escapeCsvValue = (value: unknown): string => {
 };
 
 export const toCsvRow = (values: unknown[]): string => values.map(escapeCsvValue).join(',');
+
+/**
+ * Wrap a value so Excel keeps it as text.
+ *
+ * Opening a CSV in Excel applies General formatting to every cell, so an
+ * identifier made only of digits is read as a number: the chassis number
+ * 140023456789012 is displayed as 1.40023E+14 until the column is widened, and
+ * anything past Excel's 15 significant digits is silently corrupted on save.
+ * A cell holding the formula `="..."` displays the characters exactly as
+ * exported, keeps leading zeros, and survives a round trip.
+ *
+ * Only identifier columns use this. Free text stays plain so the file is still
+ * readable by anything that is not Excel.
+ */
+export const asExcelText = (value: unknown): string => {
+  if (value === null || value === undefined) return '';
+  const raw = String(value);
+  if (raw === '') return '';
+  return `="${raw.replace(/"/g, '""')}"`;
+};

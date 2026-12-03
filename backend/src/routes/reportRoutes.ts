@@ -5,8 +5,8 @@ import Bill from '../models/Bill.js';
 import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
-import { formatColomboDateShort, formatColomboIsoDate } from '../utils/dateFormat.js';
-import { CSV_BOM, CSV_EOL, toCsvRow } from '../utils/csv.js';
+import { formatColomboDate, formatColomboDateShort, formatColomboIsoDate } from '../utils/dateFormat.js';
+import { CSV_BOM, CSV_EOL, asExcelText, toCsvRow } from '../utils/csv.js';
 import { applyDocumentMetadata, PDF_VERSION } from '../services/pdfMetadata.js';
 
 const router = Router();
@@ -383,12 +383,16 @@ router.get('/sales-export', authenticate, async (req: AuthRequest, res: Response
 
     for (const bill of bills) {
       res.write(toCsvRow([
-        formatColomboIsoDate(bill.billDate),
+        // Day-first date: this is the order the accounts sheet uses, and Excel
+        // 2010 on a day-first regional setting parses it as a real date.
+        formatColomboDate(bill.billDate),
         bill.customerName || '',
         bill.customerAddress || '',
         bill.bikeModel || '',
-        bill.chassisNumber || '',
-        bill.motorNumber || '',
+        // Identifiers are forced to text. Excel otherwise reads a digits-only
+        // chassis or motor number as a number and shows it as 1.40023E+14.
+        asExcelText(bill.chassisNumber),
+        asExcelText(bill.motorNumber),
         bill.billType === 'cash' ? 'CASH' : 'LEASE',
         bill.proforma?.financeCompanyName || '',
         '', // COMPANY INCENTIVE: not captured in the database, left for the spreadsheet
