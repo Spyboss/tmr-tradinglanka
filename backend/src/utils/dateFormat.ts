@@ -23,9 +23,10 @@ export const formatColomboDateShort = (value?: string | Date | null): string => 
 };
 
 /**
- * ISO `YYYY-MM-DD` in Asia/Colombo, for anything a spreadsheet will parse.
- * Excel only reliably reads this form as a real date; `02 Dec 2026` is treated
- * as text in several locales, which then cannot be sorted or filtered.
+ * ISO `YYYY-MM-DD` in Asia/Colombo, for filenames where a sortable,
+ * locale-free date is wanted. The sales export's DATE column uses
+ * formatColomboDate (`DD/MM/YYYY`) instead, so the sheet matches the owner's
+ * accounting format.
  */
 export const formatColomboIsoDate = (value?: string | Date | null): string => {
   if (!value) return '';

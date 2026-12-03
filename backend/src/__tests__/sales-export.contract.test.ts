@@ -75,10 +75,12 @@ describe('GET /api/reports/sales-export', () => {
     expect(rows[0]).toBe(`\uFEFF${HEADER}`);
 
     // Cash sale: no leasing partner, and the two incentive columns stay empty.
-    expect(rows[1]).toBe('2026-01-15,Nimal Perera,"No 12, Main Street, Negombo",TMR X1,CH123,MO456,CASH,,,');
+    // Chassis and motor are wrapped as Excel text formulas, so they survive
+    // Excel's General formatting instead of becoming numbers.
+    expect(rows[1]).toBe('15/01/2026,Nimal Perera,"No 12, Main Street, Negombo",TMR X1,"=""CH123""","=""MO456""",CASH,,,');
 
     // Leasing: partner name present, embedded quotes doubled.
-    expect(rows[2]).toBe('2026-02-20,"Kamala ""K"" Silva",Kandy Road,TMR E5,CH789,MO012,LEASE,LOLC Finance,,');
+    expect(rows[2]).toBe('20/02/2026,"Kamala ""K"" Silva",Kandy Road,TMR E5,"=""CH789""","=""MO012""",LEASE,LOLC Finance,,');
 
     // Cancelled bills are not sales.
     expect(captured[0].status).toEqual({ $ne: 'cancelled' });
@@ -122,5 +124,32 @@ describe('GET /api/reports/sales-export', () => {
 
     expect(res.status).toBe(200);
     expect(captured[0].owner).toBe('test-user-id');
+  });
+
+  it('forces digits-only identifiers to text, keeping leading zeros', async () => {
+    vi.spyOn(User, 'findById').mockResolvedValue({ _id: '6566f1f2a1b2c3d4e5f6a7b8', role: 'admin' } as any);
+
+    const captured: any[] = [];
+    mockBillFind([
+      {
+        billDate: new Date('2026-03-05T00:00:00Z'),
+        customerName: 'S. Silva',
+        bikeModel: 'TMR X1',
+        chassisNumber: '140023456789012',
+        motorNumber: '001234567',
+        billType: 'cash',
+      },
+    ], captured);
+
+    const res = await request(app)
+      .get('/api/reports/sales-export')
+      .set('Authorization', 'Bearer test-token');
+
+    const row = splitRows(res.text)[1];
+    // The cell Excel sees is =\"140023456789012\", which it renders as text.
+    expect(row).toContain('"=""140023456789012"""');
+    expect(row).toContain('"=""001234567"""');
+    // Without the guard Excel stores the number and drops the leading zeros.
+    expect(row).not.toContain(',001234567,');
   });
 });
