@@ -20,7 +20,21 @@ export const getFinanceCompanySalesPdf = async (params) => {
   }
 };
 
+export const getSalesExportCsv = async (params) => {
+  try {
+    const blob = await apiClient.get('/reports/sales-export', {
+      params,
+      responseType: 'blob',
+    });
+    return blob;
+  } catch (error) {
+    console.error('Error generating sales export CSV:', error);
+    throw error;
+  }
+};
+
 export default {
   getFinanceCompanySales,
   getFinanceCompanySalesPdf,
+  getSalesExportCsv,
 };

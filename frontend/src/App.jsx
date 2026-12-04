@@ -57,6 +57,7 @@ const FinanceCompanyList = lazy(() => import('./pages/Admin/FinanceCompanyList')
 
 // Report pages
 const FinanceCompanySales = lazy(() => import('./pages/Reports/FinanceCompanySales'));
+const SalesExport = lazy(() => import('./pages/Reports/SalesExport'));
 
 // User Management pages
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
@@ -81,6 +82,7 @@ const ProtectedQuotationView = () => <ProtectedRoute><QuotationView /></Protecte
 const ProtectedQuotationEdit = () => <ProtectedRoute><QuotationEdit /></ProtectedRoute>;
 const ProtectedProfilePage = () => <ProtectedRoute><ProfilePage /></ProtectedRoute>;
 const ProtectedFinanceCompanySales = () => <ProtectedRoute><FinanceCompanySales /></ProtectedRoute>;
+const ProtectedSalesExport = () => <ProtectedRoute><SalesExport /></ProtectedRoute>;
 const ProtectedWarrantyClaimList = () => <ProtectedRoute><WarrantyClaimList /></ProtectedRoute>;
 const ProtectedWarrantyClaimForm = () => <ProtectedRoute><WarrantyClaimForm /></ProtectedRoute>;
 const ProtectedWarrantyClaimView = () => <ProtectedRoute><WarrantyClaimView /></ProtectedRoute>;
@@ -169,6 +171,7 @@ const AppContent = () => {
 
               {/* Report routes */}
               <Route path="/reports/finance-company-sales" element={<ProtectedFinanceCompanySales />} />
+              <Route path="/reports/sales-export" element={<ProtectedSalesExport />} />
 
               {/* User Management routes */}
               <Route path="/profile" element={<ProtectedProfilePage />} />

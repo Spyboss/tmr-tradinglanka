@@ -5,7 +5,8 @@ import Bill from '../models/Bill.js';
 import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
-import { formatColomboDateShort } from '../utils/dateFormat.js';
+import { formatColomboDateShort, formatColomboIsoDate } from '../utils/dateFormat.js';
+import { CSV_BOM, CSV_EOL, toCsvRow } from '../utils/csv.js';
 import { applyDocumentMetadata, PDF_VERSION } from '../services/pdfMetadata.js';
 
 const router = Router();
@@ -26,6 +27,24 @@ const formatCurrency = (amount: number = 0) =>
   `Rs. ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const formatDate = (d: any) => formatColomboDateShort(d);
+
+/**
+ * Column order for the spreadsheet export. The owner's accounts sheet is built
+ * from these headers in exactly this sequence, so order and spelling matter
+ * ("CHASIS", "CASH SALE & DISCOUNT") and must not be tidied up.
+ */
+const SALES_EXPORT_COLUMNS = [
+  'DATE',
+  'CUSTOMER NAME',
+  'ADDRESS',
+  'MODEL',
+  'CHASIS NUMBER',
+  'MOTOR NUMBER',
+  'CASH SALE & DISCOUNT',
+  'LEASING PARTNER',
+  'COMPANY INCENTIVE',
+  'LEASING INCENTIVE',
+];
 
 router.get('/finance-company-sales', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -302,6 +321,90 @@ router.get('/finance-company-sales/pdf', authenticate, async (req: AuthRequest, 
     doc.end();
   } catch (error) {
     res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+/**
+ * GET /api/reports/sales-export
+ *
+ * Flat CSV of every bill for the owner's accounting spreadsheet: the whole
+ * history, or a date window, in the column order SALES_EXPORT_COLUMNS defines.
+ * Cancelled bills are excluded because they are not sales.
+ *
+ * Two deliberate choices:
+ *  - No .lean(). encryption-plugin.ts decrypts customerAddress in a post('find')
+ *    hook through doc.get()/doc.set(), and lean results are plain objects with
+ *    neither method.
+ *  - Rows are streamed rather than buffered, so a full-history export does not
+ *    have to fit in memory before the first byte reaches the client.
+ */
+router.get('/sales-export', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const user = await req.app.locals.models?.User.findById(req.user?.id);
+    const isAdmin = user?.role === 'admin';
+
+    const { fromDate, toDate } = req.query as Record<string, string>;
+
+    const query: any = {
+      // Cancelled bills are not sales.
+      status: { $ne: 'cancelled' },
+      // An advance booking is not a sale either: closing a sale creates a
+      // completed bill for the same vehicle (billRoutes.ts:650) and marks the
+      // advance bill 'converted', so keeping both would count one bike twice.
+      isAdvancePayment: { $ne: true },
+    };
+
+    if (fromDate || toDate) {
+      query.billDate = {};
+      if (fromDate) query.billDate.$gte = new Date(fromDate);
+      if (toDate) {
+        const end = new Date(toDate);
+        end.setHours(23, 59, 59, 999);
+        query.billDate.$lte = end;
+      }
+    }
+
+    if (!isAdmin && req.user?.id) {
+      query.owner = req.user.id;
+    }
+
+    const bills = await Bill.find(query)
+      .sort({ billDate: 1 })
+      .select('billDate customerName customerAddress bikeModel chassisNumber motorNumber billType proforma.financeCompanyName');
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="sales-export-${formatColomboIsoDate(new Date())}.csv"`
+    );
+
+    res.write(CSV_BOM);
+    res.write(toCsvRow(SALES_EXPORT_COLUMNS) + CSV_EOL);
+
+    for (const bill of bills) {
+      res.write(toCsvRow([
+        formatColomboIsoDate(bill.billDate),
+        bill.customerName || '',
+        bill.customerAddress || '',
+        bill.bikeModel || '',
+        bill.chassisNumber || '',
+        bill.motorNumber || '',
+        bill.billType === 'cash' ? 'CASH' : 'LEASE',
+        bill.proforma?.financeCompanyName || '',
+        '', // COMPANY INCENTIVE: not captured in the database, left for the spreadsheet
+        '', // LEASING INCENTIVE: not captured in the database, left for the spreadsheet
+      ]) + CSV_EOL);
+    }
+
+    res.end();
+  } catch (error) {
+    // Headers may already be on the wire once streaming has started, so the only
+    // safe thing left is to close the response.
+    if (!res.headersSent) {
+      res.status(500).json({ error: (error as Error).message });
+    } else {
+      res.end();
+    }
   }
 });
 
