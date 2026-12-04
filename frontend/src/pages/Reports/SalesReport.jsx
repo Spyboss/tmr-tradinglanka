@@ -175,29 +175,6 @@ const SalesReport = () => {
           scroll={{ x: 'max-content', y: 480 }}
           size="small"
           locale={{ emptyText: 'No sales in this period' }}
-          summary={() => (
-            <Table.Summary fixed>
-              <Table.Summary.Row>
-                <Table.Summary.Cell index={0}>
-                  <Text strong>Total</Text>
-                </Table.Summary.Cell>
-                {columns.slice(1).map((column, index) => {
-                  const isLast = index === columns.length - 2;
-                  return (
-                    <Table.Summary.Cell
-                      key={column.key}
-                      index={index + 1}
-                      align={isLast ? 'right' : undefined}
-                    >
-                      {isLast && summary ? (
-                        <Text strong>{`${summary.rows} bills · ${formatCurrency(summary.value)}`}</Text>
-                      ) : null}
-                    </Table.Summary.Cell>
-                  );
-                })}
-              </Table.Summary.Row>
-            </Table.Summary>
-          )}
         />
       </Card>
     </div>
