@@ -20,15 +20,36 @@ export const getFinanceCompanySalesPdf = async (params) => {
   }
 };
 
-export const getSalesExportCsv = async (params) => {
+/**
+ * The sales report: rows, column headers and totals, all prepared server-side
+ * so the preview describes exactly what the CSV and PDF downloads contain.
+ */
+export const getSalesReport = async (params) => {
   try {
-    const blob = await apiClient.get('/reports/sales-export', {
-      params,
-      responseType: 'blob',
-    });
+    const data = await apiClient.get('/reports/sales-report', { params });
+    return data;
+  } catch (error) {
+    console.error('Error fetching sales report:', error);
+    throw error;
+  }
+};
+
+export const getSalesReportCsv = async (params) => {
+  try {
+    const blob = await apiClient.get('/reports/sales-report/csv', { params, responseType: 'blob' });
     return blob;
   } catch (error) {
-    console.error('Error generating sales export CSV:', error);
+    console.error('Error generating sales report CSV:', error);
+    throw error;
+  }
+};
+
+export const getSalesReportPdf = async (params) => {
+  try {
+    const blob = await apiClient.get('/reports/sales-report/pdf', { params });
+    return blob;
+  } catch (error) {
+    console.error('Error generating sales report PDF:', error);
     throw error;
   }
 };
@@ -36,5 +57,7 @@ export const getSalesExportCsv = async (params) => {
 export default {
   getFinanceCompanySales,
   getFinanceCompanySalesPdf,
-  getSalesExportCsv,
+  getSalesReport,
+  getSalesReportCsv,
+  getSalesReportPdf,
 };

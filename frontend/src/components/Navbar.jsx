@@ -539,11 +539,11 @@ export default function Navbar() {
                   Finance Company Sales
                 </Link>
                 <Link
-                  to="/reports/sales-export"
+                  to="/reports/sales-report"
                   className="block px-4 py-2.5 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
                   onClick={() => setMenuOpen(false)}
                 >
-                  Sales Export
+                  Sales Report
                 </Link>
                 <Link
                   to="/admin/bike-models"

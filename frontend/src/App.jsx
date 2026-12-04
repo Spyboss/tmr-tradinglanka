@@ -1,5 +1,5 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import { ConfigProvider, theme as antdTheme } from 'antd'; // Import antd ConfigProvider and theme
 import { Spin } from 'antd';
@@ -57,7 +57,7 @@ const FinanceCompanyList = lazy(() => import('./pages/Admin/FinanceCompanyList')
 
 // Report pages
 const FinanceCompanySales = lazy(() => import('./pages/Reports/FinanceCompanySales'));
-const SalesExport = lazy(() => import('./pages/Reports/SalesExport'));
+const SalesReport = lazy(() => import('./pages/Reports/SalesReport'));
 
 // User Management pages
 const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
@@ -82,7 +82,7 @@ const ProtectedQuotationView = () => <ProtectedRoute><QuotationView /></Protecte
 const ProtectedQuotationEdit = () => <ProtectedRoute><QuotationEdit /></ProtectedRoute>;
 const ProtectedProfilePage = () => <ProtectedRoute><ProfilePage /></ProtectedRoute>;
 const ProtectedFinanceCompanySales = () => <ProtectedRoute><FinanceCompanySales /></ProtectedRoute>;
-const ProtectedSalesExport = () => <ProtectedRoute><SalesExport /></ProtectedRoute>;
+const ProtectedSalesReport = () => <ProtectedRoute><SalesReport /></ProtectedRoute>;
 const ProtectedWarrantyClaimList = () => <ProtectedRoute><WarrantyClaimList /></ProtectedRoute>;
 const ProtectedWarrantyClaimForm = () => <ProtectedRoute><WarrantyClaimForm /></ProtectedRoute>;
 const ProtectedWarrantyClaimView = () => <ProtectedRoute><WarrantyClaimView /></ProtectedRoute>;
@@ -171,7 +171,9 @@ const AppContent = () => {
 
               {/* Report routes */}
               <Route path="/reports/finance-company-sales" element={<ProtectedFinanceCompanySales />} />
-              <Route path="/reports/sales-export" element={<ProtectedSalesExport />} />
+              <Route path="/reports/sales-report" element={<ProtectedSalesReport />} />
+              {/* The report was first published as /reports/sales-export */}
+              <Route path="/reports/sales-export" element={<Navigate to="/reports/sales-report" replace />} />
 
               {/* User Management routes */}
               <Route path="/profile" element={<ProtectedProfilePage />} />

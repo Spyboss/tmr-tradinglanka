@@ -92,10 +92,10 @@ export default function Dashboard() {
               Finance Company Sales
             </Link>
             <Link
-              to="/reports/sales-export"
+              to="/reports/sales-report"
               className="inline-block px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 dark:hover:bg-emerald-500 text-center"
             >
-              Sales Export (CSV)
+              Sales Report
             </Link>
           </div>
         </div>

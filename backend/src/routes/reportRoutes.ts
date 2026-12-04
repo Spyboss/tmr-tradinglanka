@@ -5,9 +5,19 @@ import Bill from '../models/Bill.js';
 import Branding from '../models/Branding.js';
 import https from 'https';
 import http from 'http';
-import { formatColomboDate, formatColomboDateShort, formatColomboIsoDate } from '../utils/dateFormat.js';
+import { formatColomboDateShort, formatColomboIsoDate } from '../utils/dateFormat.js';
 import { CSV_BOM, CSV_EOL, asExcelText, toCsvRow } from '../utils/csv.js';
-import { shortFinanceCompanyName } from '../utils/financeCompanyShortName.js';
+import { renderDocumentAttribution, stampPageNumbers } from '../services/pdfAttribution.js';
+import {
+  SALES_REPORT_COLUMNS,
+  SALES_REPORT_SELECT,
+  buildSalesReportQuery,
+  buildSalesReportRows,
+  describeSalesReportPeriod,
+  summariseSalesReport,
+  toSalesReportValues,
+} from '../services/salesReportService.js';
+import type { SalesReportParams, SalesReportRow, SalesReportSummary } from '../services/salesReportService.js';
 import { applyDocumentMetadata, PDF_VERSION } from '../services/pdfMetadata.js';
 
 const router = Router();
@@ -28,24 +38,6 @@ const formatCurrency = (amount: number = 0) =>
   `Rs. ${amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const formatDate = (d: any) => formatColomboDateShort(d);
-
-/**
- * Column order for the spreadsheet export. The owner's accounts sheet is built
- * from these headers in exactly this sequence, so order and spelling matter
- * ("CHASIS", "CASH SALE & DISCOUNT") and must not be tidied up.
- */
-const SALES_EXPORT_COLUMNS = [
-  'DATE',
-  'CUSTOMER NAME',
-  'ADDRESS',
-  'MODEL',
-  'CHASIS NUMBER',
-  'MOTOR NUMBER',
-  'CASH SALE & DISCOUNT',
-  'LEASING PARTNER',
-  'COMPANY INCENTIVE',
-  'LEASING INCENTIVE',
-];
 
 router.get('/finance-company-sales', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -325,86 +317,310 @@ router.get('/finance-company-sales/pdf', authenticate, async (req: AuthRequest, 
   }
 });
 
+
+/** Read the report's filters, whichever renderer asked for them. */
+const parseSalesReportParams = (query: Record<string, unknown>): SalesReportParams => {
+  const params: SalesReportParams = {};
+  if (typeof query.fromDate === 'string' && query.fromDate) params.fromDate = query.fromDate;
+  if (typeof query.toDate === 'string' && query.toDate) params.toDate = query.toDate;
+  if (query.billType === 'cash' || query.billType === 'leasing') params.billType = query.billType;
+  return params;
+};
+
 /**
- * GET /api/reports/sales-export
+ * One query behind every rendering of this report, so the preview, the CSV and
+ * the PDF cannot disagree about which bills belong to it.
  *
- * Flat CSV of every bill for the owner's accounting spreadsheet: the whole
- * history, or a date window, in the column order SALES_EXPORT_COLUMNS defines.
- * Cancelled bills are excluded because they are not sales.
- *
- * Two deliberate choices:
- *  - No .lean(). encryption-plugin.ts decrypts customerAddress in a post('find')
- *    hook through doc.get()/doc.set(), and lean results are plain objects with
- *    neither method.
- *  - Rows are streamed rather than buffered, so a full-history export does not
- *    have to fit in memory before the first byte reaches the client.
+ * .lean() must not be used: encryption-plugin.ts decrypts customerAddress in a
+ * post('find') hook through doc.get()/doc.set(), and lean results are plain
+ * objects with neither method.
  */
-router.get('/sales-export', authenticate, async (req: AuthRequest, res: Response) => {
+const loadSalesReportBills = async (req: AuthRequest, params: SalesReportParams) => {
+  const user = await req.app.locals.models?.User.findById(req.user?.id);
+  const query = buildSalesReportQuery(params, {
+    isAdmin: user?.role === 'admin',
+    userId: req.user?.id,
+  });
+  return Bill.find(query).sort({ billDate: 1 }).select(SALES_REPORT_SELECT);
+};
+
+const buildSalesReportContext = async (req: AuthRequest) => {
+  const params = parseSalesReportParams(req.query as Record<string, unknown>);
+  const bills = await loadSalesReportBills(req, params);
+  const rows = buildSalesReportRows(bills);
+  return { params, rows, summary: summariseSalesReport(rows) };
+};
+
+/**
+ * GET /api/reports/sales-report
+ *
+ * The report itself: rows in the sheet's column order plus the totals shown
+ * above the table. The browser renders exactly this, so the preview and the
+ * downloads describe the same data without the client recomputing anything.
+ */
+router.get('/sales-report', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const user = await req.app.locals.models?.User.findById(req.user?.id);
-    const isAdmin = user?.role === 'admin';
+    const { params, rows, summary } = await buildSalesReportContext(req);
+    res.status(200).json({
+      columns: [...SALES_REPORT_COLUMNS],
+      rows,
+      summary,
+      period: describeSalesReportPeriod(params),
+      filters: {
+        fromDate: params.fromDate || null,
+        toDate: params.toDate || null,
+        billType: params.billType || null,
+      },
+    });
+  } catch (error) {
+    res.status(500).json({ error: (error as Error).message });
+  }
+});
 
-    const { fromDate, toDate } = req.query as Record<string, string>;
+/** The CSV cell value for one row. Identifiers are forced to Excel text (see csv.ts). */
+const toSalesReportCsvRow = (row: SalesReportRow): string[] => [
+  row.date,
+  row.customerName,
+  row.address,
+  row.model,
+  asExcelText(row.chassisNumber),
+  asExcelText(row.motorNumber),
+  row.saleType,
+  row.leasingPartner,
+  row.companyIncentive,
+  row.leasingIncentive,
+];
 
-    const query: any = {
-      // Cancelled bills are not sales.
-      status: { $ne: 'cancelled' },
-      // An advance booking is not a sale either: closing a sale creates a
-      // completed bill for the same vehicle (billRoutes.ts:650) and marks the
-      // advance bill 'converted', so keeping both would count one bike twice.
-      isAdvancePayment: { $ne: true },
-    };
-
-    if (fromDate || toDate) {
-      query.billDate = {};
-      if (fromDate) query.billDate.$gte = new Date(fromDate);
-      if (toDate) {
-        const end = new Date(toDate);
-        end.setHours(23, 59, 59, 999);
-        query.billDate.$lte = end;
-      }
-    }
-
-    if (!isAdmin && req.user?.id) {
-      query.owner = req.user.id;
-    }
-
-    const bills = await Bill.find(query)
-      .sort({ billDate: 1 })
-      .select('billDate customerName customerAddress bikeModel chassisNumber motorNumber billType proforma.financeCompanyName');
+/**
+ * GET /api/reports/sales-report/csv  (GET /api/reports/sales-export is the
+ * original path, kept so an already-open browser tab keeps working).
+ *
+ * The accountant's copy: data only, no title block and no totals row, because
+ * rows a spreadsheet will sort should not carry numbers bolted onto the bottom.
+ * The rows themselves are already prepared by buildSalesReportContext, so the
+ * response is written straight to the socket instead of being assembled into
+ * one big string first. The BOM and CRLF are what Excel needs to read the file
+ * as typed values rather than as ANSI text.
+ */
+const sendSalesReportCsv = async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const { rows } = await buildSalesReportContext(req);
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader(
       'Content-Disposition',
-      `attachment; filename="sales-export-${formatColomboIsoDate(new Date())}.csv"`
+      `attachment; filename="sales-report-${formatColomboIsoDate(new Date())}.csv"`
     );
 
     res.write(CSV_BOM);
-    res.write(toCsvRow(SALES_EXPORT_COLUMNS) + CSV_EOL);
+    res.write(toCsvRow([...SALES_REPORT_COLUMNS]) + CSV_EOL);
 
-    for (const bill of bills) {
-      res.write(toCsvRow([
-        // Day-first date: this is the order the accounts sheet uses, and Excel
-        // 2010 on a day-first regional setting parses it as a real date.
-        formatColomboDate(bill.billDate),
-        bill.customerName || '',
-        bill.customerAddress || '',
-        bill.bikeModel || '',
-        // Identifiers are forced to text. Excel otherwise reads a digits-only
-        // chassis or motor number as a number and shows it as 1.40023E+14.
-        asExcelText(bill.chassisNumber),
-        asExcelText(bill.motorNumber),
-        bill.billType === 'cash' ? 'CASH' : 'LEASE',
-        shortFinanceCompanyName(bill.proforma?.financeCompanyName),
-        '', // COMPANY INCENTIVE: not captured in the database, left for the spreadsheet
-        '', // LEASING INCENTIVE: not captured in the database, left for the spreadsheet
-      ]) + CSV_EOL);
+    for (const row of rows) {
+      res.write(toCsvRow(toSalesReportCsvRow(row)) + CSV_EOL);
     }
 
     res.end();
   } catch (error) {
     // Headers may already be on the wire once streaming has started, so the only
     // safe thing left is to close the response.
+    if (!res.headersSent) {
+      res.status(500).json({ error: (error as Error).message });
+    } else {
+      res.end();
+    }
+  }
+};
+
+router.get('/sales-report/csv', authenticate, sendSalesReportCsv);
+router.get('/sales-export', authenticate, sendSalesReportCsv);
+
+/** Column widths of the printed table; they sum to the usable landscape width. */
+const SALES_REPORT_COL_WIDTHS = [54, 108, 110, 60, 86, 86, 66, 66, 62, 63];
+const SALES_REPORT_TABLE_LEFT = 40;
+const SALES_REPORT_TABLE_WIDTH = SALES_REPORT_COL_WIDTHS.reduce((a, b) => a + b, 0);
+const SALES_REPORT_HEADER_ROW = 26;
+const LOGO_WIDTH = 58;
+
+/** Bottom of the printable body, clear of the attribution band the footer uses. */
+const salesReportContentBottom = (doc: PDFKit.PDFDocument): number => doc.page.height - 58;
+
+const drawSalesReportTitle = (
+  doc: PDFKit.PDFDocument,
+  dealerName: string,
+  params: SalesReportParams,
+  summary: SalesReportSummary,
+  compact: boolean,
+  titleLeft: number
+): number => {
+  let y = 40;
+
+  doc.fillColor('#444444').font('Helvetica-Bold').fontSize(compact ? 11 : 16)
+    .text('Sales Report', titleLeft, y, { lineBreak: false });
+  y += compact ? 13 : 20;
+
+  doc.fillColor('#666666').font('Helvetica').fontSize(compact ? 7 : 9)
+    .text(dealerName, titleLeft, y, { lineBreak: false });
+  y += compact ? 11 : 13;
+
+  // The header carries the filters the report was run with: the convention in
+  // every packaged reporting tool, and the only way a printout opened weeks
+  // later still says what it covers.
+  const filters = [
+    `Period: ${describeSalesReportPeriod(params)}`,
+    params.billType ? `Type: ${params.billType.toUpperCase()}` : '',
+  ].filter(Boolean).join('   |   ');
+
+  if (compact) {
+    doc.fillColor('#888888').fontSize(7).text(filters, titleLeft, y, { lineBreak: false });
+    y += 11;
+  } else {
+    doc.fillColor('#666666').fontSize(9).text(filters, titleLeft, y, { lineBreak: false });
+    y += 13;
+    doc.fillColor('#888888').fontSize(8)
+      .text(
+        `${summary.rows} bills   |   Cash ${summary.cash}   |   Leasing ${summary.leasing}   |   ${formatCurrency(summary.value)}`,
+        titleLeft, y, { lineBreak: false }
+      );
+    y += 15;
+  }
+
+  doc.strokeColor('#cccccc').lineWidth(1)
+    .moveTo(SALES_REPORT_TABLE_LEFT, y).lineTo(SALES_REPORT_TABLE_LEFT + SALES_REPORT_TABLE_WIDTH, y).stroke();
+
+  return y + 8;
+};
+
+const drawSalesReportColumnHeader = (doc: PDFKit.PDFDocument, y: number): number => {
+  doc.fillColor('#444444')
+    .rect(SALES_REPORT_TABLE_LEFT, y, SALES_REPORT_TABLE_WIDTH, SALES_REPORT_HEADER_ROW)
+    .fill();
+
+  let x = SALES_REPORT_TABLE_LEFT;
+  SALES_REPORT_COLUMNS.forEach((label, i) => {
+    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(7.5)
+      .text(label, x + 4, y + 5, {
+        width: SALES_REPORT_COL_WIDTHS[i] - 8,
+        height: SALES_REPORT_HEADER_ROW - 8,
+      });
+    x += SALES_REPORT_COL_WIDTHS[i];
+  });
+
+  return y + SALES_REPORT_HEADER_ROW;
+};
+
+/** GET /api/reports/sales-report/pdf - the same rows, laid out for paper. */
+router.get('/sales-report/pdf', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const { params, rows, summary } = await buildSalesReportContext(req);
+
+    let branding = await Branding.findOne({ userId: req.user?.id || null });
+    if (!branding) branding = await Branding.findOne({ userId: null });
+    const dealerName = branding?.dealerName || 'TMR TRADING LANKA (Pvt) Ltd';
+    const logoBuffer = await loadLogoBuffer(branding?.logoUrl);
+
+    const doc = new PDFDocument({
+      margin: 40,
+      size: 'A4',
+      layout: 'landscape',
+      // Buffered so the footer pass can stamp every page once the body is done.
+      bufferPages: true,
+      pdfVersion: PDF_VERSION,
+    });
+
+    applyDocumentMetadata(doc, {
+      kind: 'Sales Report',
+      subject: `Sales report, ${describeSalesReportPeriod(params)}`,
+      issuer: dealerName,
+      keywords: [dealerName, 'sales report'],
+    });
+
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="sales-report-${formatColomboIsoDate(new Date())}.pdf"`
+    );
+    doc.pipe(res);
+
+    const contentBottom = salesReportContentBottom(doc);
+
+    const drawPageHead = (compact: boolean): number => {
+      let titleLeft = SALES_REPORT_TABLE_LEFT;
+      if (logoBuffer && !compact) {
+        try {
+          doc.image(logoBuffer, SALES_REPORT_TABLE_LEFT, 36, { width: LOGO_WIDTH });
+          titleLeft = SALES_REPORT_TABLE_LEFT + LOGO_WIDTH + 12;
+        } catch {
+          // A logo that will not decode must not cost him the report.
+          titleLeft = SALES_REPORT_TABLE_LEFT;
+        }
+      }
+      const y = drawSalesReportTitle(doc, dealerName, params, summary, compact, titleLeft);
+      return drawSalesReportColumnHeader(doc, y);
+    };
+
+    let y = drawPageHead(false);
+
+    rows.forEach((row, index) => {
+      const cells = toSalesReportValues(row);
+      let rowHeight = 20;
+      cells.forEach((value, i) => {
+        const height = doc.font('Helvetica').fontSize(8)
+          .heightOfString(value, { width: SALES_REPORT_COL_WIDTHS[i] - 8 });
+        rowHeight = Math.max(rowHeight, height + 8);
+      });
+
+      // A long address wraps and can outgrow the page, so decide before drawing.
+      if (y + rowHeight > contentBottom) {
+        doc.addPage();
+        y = drawPageHead(true);
+      }
+
+      if (index % 2 === 0) {
+        doc.fillColor('#f9fafb')
+          .rect(SALES_REPORT_TABLE_LEFT, y, SALES_REPORT_TABLE_WIDTH, rowHeight)
+          .fill();
+      }
+
+      let x = SALES_REPORT_TABLE_LEFT;
+      cells.forEach((value, i) => {
+        doc.font('Helvetica').fontSize(8).fillColor('#333333')
+          .text(value, x + 4, y + 4, { width: SALES_REPORT_COL_WIDTHS[i] - 8 });
+        x += SALES_REPORT_COL_WIDTHS[i];
+      });
+
+      y += rowHeight;
+    });
+
+    // Totals line. The sheet has no amount column, so this is the only place the
+    // money total appears - it belongs on the printed report, not in the data.
+    if (y + 24 > contentBottom) {
+      doc.addPage();
+      y = drawPageHead(true);
+    }
+    doc.fillColor('#e5e7eb')
+      .rect(SALES_REPORT_TABLE_LEFT, y, SALES_REPORT_TABLE_WIDTH, 24)
+      .fill();
+    doc.font('Helvetica-Bold').fontSize(8).fillColor('#333333')
+      .text(`Total (${summary.rows} bills)`, SALES_REPORT_TABLE_LEFT + 4, y + 7, { lineBreak: false });
+    const total = formatCurrency(summary.value);
+    doc.font('Helvetica-Bold').fontSize(9)
+      .text(
+        total,
+        SALES_REPORT_TABLE_LEFT + SALES_REPORT_TABLE_WIDTH - doc.widthOfString(total) - 6,
+        y + 6,
+        { lineBreak: false }
+      );
+
+    // Footer on every page: attribution first, then the page numbers on top of it.
+    const range = doc.bufferedPageRange();
+    for (let i = 0; i < range.count; i += 1) {
+      doc.switchToPage(range.start + i);
+      renderDocumentAttribution(doc, { left: SALES_REPORT_TABLE_LEFT, width: SALES_REPORT_TABLE_WIDTH });
+    }
+    stampPageNumbers(doc, { left: SALES_REPORT_TABLE_LEFT, width: SALES_REPORT_TABLE_WIDTH });
+
+    doc.end();
+  } catch (error) {
     if (!res.headersSent) {
       res.status(500).json({ error: (error as Error).message });
     } else {
