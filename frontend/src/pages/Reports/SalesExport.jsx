@@ -161,6 +161,10 @@ const SalesExport = () => {
         <Text type="secondary" className="block mb-2 text-sm">
           Showing the first {PREVIEW_LIMIT} bills. The export contains every matching bill, not just this preview.
         </Text>
+        <Text type="secondary" className="block mb-4 text-sm">
+          In the file, a known leasing partner is written as its short code (SDF, LB, HNB, LOLC, PML, CCF, CEY)
+          and an unrecognised name is written exactly as stored. The preview above always shows the stored name.
+        </Text>
 
         <Table
           dataSource={bills}
