@@ -30,6 +30,7 @@ All notable changes to this project are documented in this file. The format foll
 - Production image build fails fast when the compiled entry point is missing, instead of starting a container that cannot serve traffic.
 
 ### Added
+- Guided product tour on the Overview page (Ant Design `Tour`): spotlight tour covering the tabs, the top-right controls and every dashboard card, with a "Show guide" button to replay it. Runs once per user (localStorage flag), waits for the install prompt to be handled first, and drops steps whose target is not on screen. Tour copy lives in `frontend/src/tours/tours.js`.
 - FinanceCompany model with name, address, and contact for master list of finance partners.
 - Full CRUD for finance companies: `POST /api/finance-companies`, `PUT /api/finance-companies/:id`, `DELETE /api/finance-companies/:id` — all admin-only with duplicate name validation.
 - Finance company admin management page (`/admin/finance-companies`) with sortable table, add/edit via modal, delete with confirmation.
