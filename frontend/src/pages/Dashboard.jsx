@@ -1,16 +1,59 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { Button } from 'antd'
 import { useAuth } from '../contexts/AuthContext'
-import { FileTextOutlined, FileSearchOutlined, ShoppingCartOutlined, BarChartOutlined, SafetyCertificateOutlined, SettingOutlined } from '@ant-design/icons'
+import { useTour } from '../contexts/TourContext'
+import { FileTextOutlined, FileSearchOutlined, ShoppingCartOutlined, BarChartOutlined, SafetyCertificateOutlined, SettingOutlined, QuestionCircleOutlined } from '@ant-design/icons'
 
 export default function Dashboard() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, loading } = useAuth();
+  const { startTour, hasSeen } = useTour();
+
+  // First visit for this user: show the overview tour once, and only when
+  // nothing else is asking for attention. The install prompt waits for its own
+  // timers (3s on Android, 6s on iOS) before it appears, so give it time to
+  // decide, then wait for it to be handled before spotlighting the page.
+  useEffect(() => {
+    if (loading || hasSeen('dashboard')) return undefined;
+
+    let cancelled = false;
+    const startedAt = Date.now();
+    const GRACE_MS = 7000; // past every install-prompt timer
+    const GIVE_UP_MS = 60000; // never leave the tour waiting forever
+
+    const attempt = () => {
+      if (cancelled) return;
+      const elapsed = Date.now() - startedAt;
+      const busy = document.querySelector('[data-tour-wait]');
+      if ((!busy && elapsed >= GRACE_MS) || elapsed >= GIVE_UP_MS) {
+        startTour('dashboard');
+        return;
+      }
+      setTimeout(attempt, 400);
+    };
+
+    const timer = setTimeout(attempt, 400);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [hasSeen, loading, startTour]);
+
   return (
     <div className="space-y-6">
-      <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Overview</h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold text-gray-900 dark:text-gray-100">Overview</h1>
+        <Button
+          data-tour="dashboard-guide"
+          icon={<QuestionCircleOutlined />}
+          onClick={() => startTour('dashboard')}
+        >
+          Show guide
+        </Button>
+      </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <div data-tour="dashboard-bills" className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <FileTextOutlined /> Bills
           </h2>
@@ -31,7 +74,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <div data-tour="dashboard-quotations" className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <FileSearchOutlined /> Quotations
           </h2>
@@ -52,7 +95,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <div data-tour="dashboard-inventory" className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <ShoppingCartOutlined /> Inventory
           </h2>
@@ -73,7 +116,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <div data-tour="dashboard-reports" className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <BarChartOutlined /> Reports
           </h2>
@@ -100,7 +143,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <div data-tour="dashboard-warranty" className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <SafetyCertificateOutlined /> Warranty Claims
           </h2>
@@ -121,7 +164,7 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <div className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
+        <div data-tour="dashboard-settings" className="p-6 bg-white dark:bg-gray-800 rounded-lg shadow-md">
           <h2 className="text-xl font-semibold mb-4 text-gray-800 dark:text-gray-100 flex items-center gap-2">
             <SettingOutlined /> Settings
           </h2>

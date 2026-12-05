@@ -87,6 +87,7 @@ export default function Navbar() {
                 <button
                   ref={menuButtonRef}
                   type="button"
+                  data-tour="navbar-tabs"
                   onClick={togglePrimaryMenu}
                   aria-controls="primary-navigation"
                   aria-expanded={menuOpen}
@@ -101,7 +102,7 @@ export default function Navbar() {
                   {dealerName}
                 </Link>
             </div>
-            <div className="hidden sm:ml-6 sm:flex sm:space-x-8">
+            <div data-tour="navbar-tabs" className="hidden sm:ml-6 sm:flex sm:space-x-8">
               <Link
                 to="/"
                 className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
@@ -186,7 +187,7 @@ export default function Navbar() {
             </div>
           </div>
 
-          <div className="hidden sm:ml-6 sm:flex sm:items-center">
+          <div data-tour="navbar-actions" className="hidden sm:ml-6 sm:flex sm:items-center">
             {/* Keyboard cheat sheet: the visible half of the "?" shortcut */}
             <button
               type="button"
@@ -339,7 +340,7 @@ export default function Navbar() {
           </div>
 
           {/* Mobile controls */}
-          <div className="sm:hidden flex items-center flex-shrink-0">
+          <div data-tour="navbar-actions" className="sm:hidden flex items-center flex-shrink-0">
             {/* Mobile Theme Toggle Button */}
             <button
              onClick={toggleTheme}

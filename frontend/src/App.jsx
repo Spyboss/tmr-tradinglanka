@@ -11,6 +11,7 @@ import PwaInstallPrompt from './components/PwaInstallPrompt';
 import ShortcutHelp from './components/ShortcutHelp';
 import GlobalShortcuts from './components/GlobalShortcuts';
 import { ShortcutHelpProvider } from './contexts/ShortcutHelpContext';
+import { TourProvider, TourHost } from './contexts/TourContext';
 
 // Public entry pages stay eager: they are the first thing a logged-out
 // visitor touches, so they must not wait on a chunk fetch.
@@ -191,6 +192,7 @@ const AppContent = () => {
         <PwaInstallPrompt />
         <GlobalShortcuts />
         <ShortcutHelp />
+        <TourHost />
       </div>
     </ConfigProvider>
   );
@@ -202,7 +204,9 @@ const App = () => {
       <AuthProvider>
         <ThemeProvider>
           <ShortcutHelpProvider>
-            <AppContent />
+            <TourProvider>
+              <AppContent />
+            </TourProvider>
           </ShortcutHelpProvider>
         </ThemeProvider>
       </AuthProvider>

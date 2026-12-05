@@ -97,7 +97,12 @@ export default function PwaInstallPrompt() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-[1000] flex items-end sm:items-center justify-center p-0 sm:p-4"
+      role="dialog"
+      aria-modal="true"
+      data-tour-wait="install-prompt"
+    >
       <div
         className="absolute inset-0 bg-black/40"
         onClick={handleDismiss}
