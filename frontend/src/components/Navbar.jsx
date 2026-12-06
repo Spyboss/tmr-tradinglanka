@@ -72,6 +72,7 @@ export default function Navbar() {
   const isActive = (path) => {
     const current = location.pathname;
     if (current === path) return true;
+    if (path === '/') return false;
     // "Bills" should light up for /bills/42 and /bills/42/edit, but NOT for
     // /bills/new — that has its own "Create Bill" link.
     if (path === '/bills' && current.startsWith('/bills/new')) return false;
@@ -112,6 +113,15 @@ export default function Navbar() {
               >
                 Dashboard
               </Link>
+
+              {isAuthenticated && <Link
+                to="/tools"
+                className={`inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium ${
+                  isActive('/tools')
+                    ? 'border-blue-500 text-gray-900 dark:text-white'
+                    : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-300 dark:hover:text-white dark:hover:border-gray-700'
+                }`}
+              >Tools</Link>}
 
               {isAuthenticated && (
                 <>
@@ -487,6 +497,11 @@ export default function Navbar() {
             >
               Dashboard
             </Link>
+            {isAuthenticated && <Link
+              to="/tools"
+              className="block px-4 py-2.5 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 dark:text-gray-300 dark:hover:text-white dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-blue-500"
+              onClick={() => setMenuOpen(false)}
+            >Tools</Link>}
             {isAuthenticated && (
               <>
                 <Link

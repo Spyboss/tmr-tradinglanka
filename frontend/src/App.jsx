@@ -20,6 +20,7 @@ import NotFound from './pages/NotFound';
 // Everything else is code-split per route, so opening /login no longer
 // downloads the bill editor, warranty form and report pages.
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Tools = lazy(() => import('./pages/Tools'));
 const BillList = lazy(() => import('./pages/BillList'));
 const BillView = lazy(() => import('./pages/BillView'));
 const BillEdit = lazy(() => import('./pages/BillEdit'));
@@ -64,6 +65,7 @@ const ProfilePage = lazy(() => import('./pages/user/ProfilePage'));
 
 // Protected Route Wrappers
 const ProtectedDashboard = () => <ProtectedRoute><Dashboard /></ProtectedRoute>;
+const ProtectedTools = () => <ProtectedRoute><Tools /></ProtectedRoute>;
 const ProtectedBillList = () => <ProtectedRoute><BillList /></ProtectedRoute>;
 const ProtectedBillView = () => <ProtectedRoute><BillView /></ProtectedRoute>;
 const ProtectedBillEdit = () => <ProtectedRoute><BillEdit /></ProtectedRoute>;
@@ -145,6 +147,7 @@ const AppContent = () => {
 
               {/* Protected routes */}
               <Route path="/" element={<ProtectedDashboard />} />
+              <Route path="/tools" element={<ProtectedTools />} />
               <Route path="/bills" element={<ProtectedBillList />} />
               <Route path="/bills/new" element={<ProtectedBillGeneratorUnified />} />
               <Route path="/bills/:id" element={<ProtectedBillView />} />
