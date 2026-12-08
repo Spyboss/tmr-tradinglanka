@@ -121,7 +121,7 @@ export default function Navbar() {
 
   if (!isAuthenticated) {
     return (
-      <header className="relative z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 dark:border-slate-800 dark:bg-slate-950">
+      <header className="relative z-40 flex h-16 items-center justify-between border-b border-slate-200 bg-white px-5 dark:border-slate-800 dark:bg-slate-900">
         <Link to="/" className="flex min-w-0 items-center gap-3 font-semibold text-slate-900 dark:text-white">
           <img src="/icon-192.png" alt="" className="h-9 w-9 rounded-lg object-cover" />
           <span className="truncate">{dealerName}</span>
@@ -175,7 +175,7 @@ export default function Navbar() {
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[252px] flex-col bg-[#111b2b] text-white lg:flex">
         {navContent}
       </aside>
-      <div data-tour="navbar-actions" className="fixed left-[252px] right-0 top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-slate-200 bg-white/95 px-6 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 lg:flex">
+      <div data-tour="navbar-actions" className="fixed left-[252px] right-0 top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-slate-200 bg-white/95 px-6 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 lg:flex">
         <button type="button" onClick={toggleHelp} aria-label="Keyboard shortcuts" title="Keyboard shortcuts" className={iconButton}>?</button>
         <button type="button" onClick={toggleTheme} aria-label={isDarkMode ? 'Switch to light theme' : 'Switch to dark theme'} title={isDarkMode ? 'Switch to light theme' : 'Switch to dark theme'} className={iconButton}>{isDarkMode ? <SunOutlined /> : <MoonOutlined />}</button>
         <div className="relative">
@@ -190,7 +190,7 @@ export default function Navbar() {
           {accountOpen && accountMenu}
         </div>
       </div>
-      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-950 lg:hidden">
+      <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-slate-200 bg-white px-4 dark:border-slate-800 dark:bg-slate-900 lg:hidden">
         <Link to="/" className="flex min-w-0 items-center gap-2.5 font-semibold text-slate-900 dark:text-white">
           <img src="/icon-192.png" alt="TMR" className="h-8 w-8 shrink-0 rounded-md object-cover" />
           <span className="truncate text-sm">{dealerName}</span>
