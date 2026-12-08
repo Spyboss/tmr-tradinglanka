@@ -1,26 +1,64 @@
-import { useHotkeys } from 'react-hotkeys-hook';
+import { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { GO_TO } from '../utils/shortcuts';
 import { shortcutsAllowed } from '../utils/keyboard';
 
-// "g" then a letter jumps to a top-level page, the pattern GitHub and Gmail
-// use. Sequences are the one binding react-hotkeys-hook does not run through
-// the `enabled` guard, so the guard is applied inside the callback instead.
-const sequences = GO_TO.map(({ key }) => `g>${key}`);
-
 const GlobalShortcuts = () => {
   const navigate = useNavigate();
+  const pendingTimer = useRef(null);
 
-  useHotkeys(
-    sequences,
-    (event, hotkey) => {
-      if (!shortcutsAllowed(event)) return;
-      const pressed = hotkey.keys?.[hotkey.keys.length - 1];
-      const destination = GO_TO.find(({ key }) => key === pressed);
-      if (destination) navigate(destination.path);
-    },
-    { sequenceTimeoutMs: 1200 }
-  );
+  useEffect(() => {
+    let waitingForDestination = false;
+
+    const clearPending = () => {
+      waitingForDestination = false;
+      window.clearTimeout(pendingTimer.current);
+    };
+
+    const handleKeyDown = event => {
+      if (
+        event.defaultPrevented
+        || event.repeat
+        || event.altKey
+        || event.ctrlKey
+        || event.metaKey
+        || event.shiftKey
+        || !shortcutsAllowed(event)
+      ) {
+        clearPending();
+        return;
+      }
+      if (event.repeat) return;
+
+      const key = event.key.toLowerCase();
+      if (waitingForDestination) {
+        clearPending();
+        const destination = GO_TO.find(item => item.key === key);
+        if (destination) {
+          event.preventDefault();
+          event.stopPropagation();
+          navigate(destination.path);
+          return;
+        }
+        if (/^[a-z]$/.test(key) && key !== 'g') {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+      }
+
+      if (key === 'g') {
+        waitingForDestination = true;
+        pendingTimer.current = window.setTimeout(clearPending, 1000);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown, true);
+      clearPending();
+    };
+  }, [navigate]);
 
   return null;
 };

@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useHotkeys } from 'react-hotkeys-hook';
-import { shortcutsAllowed, shortcutsAllowedExceptOnControls } from '../utils/keyboard';
+import { shortcutsAllowed } from '../utils/keyboard';
 import { listShortcutGroups, setPageShortcuts } from '../utils/shortcuts';
 
 // Keyboard navigation for a list page: one table, one selected row.
 //
 // The selection is React state keyed by the record's id, never DOM focus. Two
 // consequences matter:
-//   * every action key (Enter, e, p) acts on the row that is highlighted, no
+//   * every action key (o, e, p) acts on the row that is highlighted, no
 //     matter where the focus happens to be, and
 //   * a refetch that still contains that record keeps the highlight, so
 //     searching or reloading does not lose your place. A record that is gone
@@ -125,16 +125,6 @@ export default function useListCursor({
     [visibleKeys, selectedKey]
   );
 
-  const jumpTo = useCallback(
-    (edge) => {
-      pendingFirstRow.current = false;
-      const keys = visibleKeys();
-      if (!keys.length) return;
-      setSelectedKey(edge === 'last' ? keys[keys.length - 1] : keys[0]);
-    },
-    [visibleKeys]
-  );
-
   // '/' — the marker is spread onto the raw input by antd, so the marker IS
   // the field. Returns false when the page has no search box, which leaves
   // the key alone instead of swallowing it.
@@ -147,16 +137,9 @@ export default function useListCursor({
     return true;
   }, []);
 
-  // Keys pressed inside the search box. The global handlers are disabled while
-  // typing, so these three moves are handled locally.
+  // Down from the search field commits the query and hands selection to results.
   const searchKeyDown = useCallback(
     (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        event.currentTarget.blur();
-        clearSelection();
-        return;
-      }
       if (event.key === 'ArrowDown') {
         event.preventDefault();
         // Pages that debounce their search commit it here, so the first row
@@ -168,7 +151,7 @@ export default function useListCursor({
         event.currentTarget.blur();
       }
     },
-    [visibleKeys, clearSelection, onCommitSearch]
+    [visibleKeys, onCommitSearch]
   );
 
   useHotkeys('ArrowDown,j', (event) => {
@@ -181,21 +164,11 @@ export default function useListCursor({
     move(-1);
   }, { enabled: shortcutsAllowed });
 
-  useHotkeys('Home', (event) => {
-    event.preventDefault();
-    jumpTo('first');
-  }, { enabled: shortcutsAllowed });
-
-  useHotkeys('End', (event) => {
-    event.preventDefault();
-    jumpTo('last');
-  }, { enabled: shortcutsAllowed });
-
-  useHotkeys('Enter', (event) => {
+  useHotkeys('o', (event) => {
     if (!selectedRecord) return;
     event.preventDefault();
     onOpen(selectedRecord);
-  }, { enabled: (event) => canOpen && shortcutsAllowedExceptOnControls(event) });
+  }, { enabled: (event) => canOpen && shortcutsAllowed(event) });
 
   useHotkeys('e', (event) => {
     if (!selectedRecord) return;
@@ -220,7 +193,7 @@ export default function useListCursor({
     if (focusSearch()) event.preventDefault();
   }, { enabled: shortcutsAllowed, useKey: true, ignoreModifiers: true });
 
-  useHotkeys('Escape', (event) => {
+  useHotkeys('c', (event) => {
     if (selectedKey == null) return;
     event.preventDefault();
     clearSelection();
@@ -241,6 +214,5 @@ export default function useListCursor({
     focusSearch,
     clearSelection,
     move,
-    jumpTo,
   };
 }

@@ -27,7 +27,7 @@ const BillList = () => {
   const [initialized, setInitialized] = useState(false)
 
   // Keyboard-driven usage: one selected row, driven by j/k and the arrows.
-  // Enter/e/p act on it, n starts a new bill, / jumps to the search box.
+  // o/e/p act on it, n starts a new bill, / jumps to the search box.
   // Selection is React state keyed by the bill id — never DOM focus.
   const cursor = useListCursor({
     items: bills,

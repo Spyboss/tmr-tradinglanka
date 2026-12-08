@@ -38,7 +38,7 @@ const InventoryList = () => {
   const [searchText, setSearchText] = useState('');
 
   // Keyboard-driven usage, same model as Bills and Quotations: j/k move the
-  // selection, Enter opens that bike for editing, n adds one, / finds search.
+  // selection, o opens that bike for editing, n adds one, / finds search.
   const cursor = useListCursor({
     items: inventory,
     noun: 'bike',

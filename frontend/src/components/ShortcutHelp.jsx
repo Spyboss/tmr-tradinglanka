@@ -60,7 +60,7 @@ const ShortcutHelp = () => {
       className="shortcut-help-modal"
     >
       <p className="mb-1 text-sm text-gray-500 dark:text-gray-400">
-        Shortcuts pause while you are typing in a field or a dialog is open.
+        Shortcuts pause while you are typing or a dialog, menu, or tour is open.
       </p>
 
       {hasPageShortcuts && page.pageLabel && (

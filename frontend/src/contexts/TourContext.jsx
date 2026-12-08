@@ -126,8 +126,6 @@ export function TourHost() {
             <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">←</kbd>
             {' / '}
             <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">→</kbd>
-            {' or '}
-            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">Enter</kbd>
             {' to move · '}
             <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">Esc</kbd>
             {' to close'}
@@ -142,13 +140,15 @@ export function TourHost() {
     if (!open) return undefined;
 
     const handleKeyDown = event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+
       if (event.key === 'Escape') {
         event.preventDefault();
         stopTour();
         return;
       }
 
-      if (!['ArrowLeft', 'ArrowRight', 'Enter'].includes(event.key)) return;
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
       const target = event.target;
       if (
         target instanceof Element

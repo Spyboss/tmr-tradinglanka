@@ -23,7 +23,7 @@ const WarrantyClaimList = () => {
   });
 
   // Keyboard-driven usage, same model as the other lists: j/k move the
-  // selection, Enter opens the claim, e edits it, p downloads the PDF,
+  // selection, o opens the claim, e edits it, p downloads the PDF,
   // n starts a new claim, / finds the search box.
   const cursor = useListCursor({
     items: claims,

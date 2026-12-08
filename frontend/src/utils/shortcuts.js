@@ -9,10 +9,12 @@
 // same list, so adding a destination is a one-line change.
 export const GO_TO = [
   { key: 'd', path: '/', label: 'Dashboard' },
+  { key: 't', path: '/tools', label: 'Tools' },
   { key: 'b', path: '/bills', label: 'Bills' },
   { key: 'q', path: '/quotations', label: 'Quotations' },
   { key: 'i', path: '/inventory', label: 'Inventory' },
   { key: 'w', path: '/warranty-claims', label: 'Warranty claims' },
+  { key: 'r', path: '/reports/sales-report', label: 'Sales report' },
 ];
 
 export const globalShortcutGroups = () => [
@@ -32,13 +34,11 @@ export const listShortcutGroups = ({ noun, canOpen, canEdit, canDownload, canCre
   const rows = [
     { keys: 'j / ↓', description: `Next ${noun}` },
     { keys: 'k / ↑', description: `Previous ${noun}` },
-    { keys: 'Home', description: `First ${noun}` },
-    { keys: 'End', description: `Last ${noun}` },
   ];
-  if (canOpen) rows.push({ keys: 'Enter', description: `Open ${noun}` });
+  if (canOpen) rows.push({ keys: 'o', description: `Open ${noun}` });
   if (canEdit) rows.push({ keys: 'e', description: `Edit ${noun}` });
   if (canDownload) rows.push({ keys: 'p', description: `Download ${noun} as PDF` });
-  rows.push({ keys: 'Esc', description: 'Clear the selection' });
+  rows.push({ keys: 'c', description: 'Clear the selection' });
 
   const page = [{ keys: '/', description: 'Focus the search box' }];
   if (canCreate) page.push({ keys: 'n', description: `New ${noun}` });

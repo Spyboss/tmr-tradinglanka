@@ -1,9 +1,7 @@
 // Shared rules for when a page-level keyboard shortcut may fire.
 //
-// Every hook and component that binds a bare-key shortcut uses these, so a
-// key behaves the same everywhere: it is ignored while the user is typing,
-// and it is ignored while an antd overlay owns the keyboard. Nothing else
-// disables it.
+// Every hook and component that binds an app shortcut uses these rules: ignore
+// typing, browser/system modifier chords, and overlays that own the keyboard.
 
 const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
@@ -18,6 +16,8 @@ export const isTypingTarget = (target) =>
 // prompt: they sit on top of a list just as effectively as an antd modal.
 const OVERLAY_SELECTOR = [
   '[aria-modal="true"]',
+  '[role="menu"]',
+  '.ant-tour',
   '.ant-modal-wrap',
   '.ant-drawer-content-wrapper',
   '.ant-popover',
@@ -47,23 +47,8 @@ const overlayFor = (event) => {
 // clicking a toolbar button used to leave focus on it and silently kill every
 // list shortcut until the user clicked somewhere neutral.
 export const shortcutsAllowed = (event) =>
-  !isTypingTarget(event.target) && !overlayFor(event);
-
-// Enter belongs to a focused control first: pressing it while the Delete
-// button is focused must confirm that button, not open the selected row.
-const CONTROL_SELECTOR = [
-  'button',
-  'a[href]',
-  '[role="button"]',
-  '[role="link"]',
-  '[role="combobox"]',
-  '[role="switch"]',
-  '[role="tab"]',
-  'summary',
-].join(',');
-
-export const controlHasFocus = (target) =>
-  !!(target && typeof target.closest === 'function' && target.closest(CONTROL_SELECTOR));
-
-export const shortcutsAllowedExceptOnControls = (event) =>
-  shortcutsAllowed(event) && !controlHasFocus(event.target);
+  !isTypingTarget(event.target)
+  && !event.altKey
+  && !event.ctrlKey
+  && !event.metaKey
+  && !overlayFor(event);
