@@ -150,8 +150,8 @@ export default function Dashboard() {
     <main className="mx-auto max-w-[1600px] space-y-4 px-4 py-5 sm:px-6 lg:px-8">
       <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-[28px]">Dashboard</h1>
-          <p className={`mt-1 text-sm ${muted}`}>{greeting.text}, {firstName} <span aria-hidden="true">{greeting.emoji} · </span>{dateLabel}</p>
+          <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-[28px]">{greeting.text}, {firstName} <span aria-hidden="true">{greeting.emoji}</span></h1>
+          <p className={`mt-1 text-sm ${muted}`}>{dateLabel}</p>
         </div>
         <div data-tour="dashboard-quick-actions" className="flex flex-wrap items-center gap-2">
           <Link to="/inventory/add" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"><PlusOutlined /> Add stock</Link>
