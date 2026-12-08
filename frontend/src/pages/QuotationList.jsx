@@ -6,6 +6,7 @@ import apiClient from '../config/apiClient';
 import toast from 'react-hot-toast';
 import moment from 'moment';
 import useListCursor from '../hooks/useListCursor'
+import ListEmptyState from '../components/ListEmptyState'
 
 const { Option } = Select;
 
@@ -99,6 +100,21 @@ const QuotationList = () => {
       current: 1
     }));
   };
+
+  const hasQuotationFilters = Object.values(filters).some(Boolean);
+  const quotationEmptyState = hasQuotationFilters ? (
+    <ListEmptyState
+      title="No quotations match these filters"
+      description="Try changing your search or filters."
+    />
+  ) : (
+    <ListEmptyState
+      title="No quotations yet"
+      description="Create a quotation to share a price with a customer."
+      actionLabel="New quotation"
+      onAction={() => navigate('/quotations/new')}
+    />
+  );
 
   const handleDelete = async (id) => {
     try {
@@ -353,6 +369,7 @@ const QuotationList = () => {
           onChange={handleTableChange}
           rowKey="_id"
           scroll={{ x: 1200 }}
+          locale={{ emptyText: quotationEmptyState }}
           rowClassName={cursor.rowClassName}
           onRow={(record) => ({
             onClick: (e) => {
@@ -375,7 +392,7 @@ const QuotationList = () => {
             </Card>
           ))
         ) : (
-          quotations.map((q) => (
+          quotations.length === 0 ? quotationEmptyState : quotations.map((q) => (
             <div key={q._id} className="bg-white dark:bg-slate-800 rounded-lg shadow p-4">
               <div className="flex justify-between items-center">
                 <div>

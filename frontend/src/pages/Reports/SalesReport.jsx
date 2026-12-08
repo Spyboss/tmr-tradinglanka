@@ -174,7 +174,11 @@ const SalesReport = () => {
           pagination={{ defaultPageSize: 25, showSizeChanger: false }}
           scroll={{ x: 'max-content', y: 480 }}
           size="small"
-          locale={{ emptyText: 'No sales in this period' }}
+          locale={{
+            emptyText: report
+              ? 'No sales in this period. Try a different date range or sale type.'
+              : 'Choose a period to view sales.',
+          }}
         />
       </Card>
     </div>

@@ -203,6 +203,15 @@ const FinanceCompanySales = () => {
           pagination={false}
           scroll={{ x: 'max-content' }}
           size="small"
+          locale={{
+            emptyText: localSearch
+              ? 'No loaded results match your search.'
+              : bills.length === 0
+                ? selectedCompany
+                  ? 'No sales found. Choose a different period or load the report.'
+                  : 'Select a finance company and load the report to see sales.'
+                : 'No matching sales found.',
+          }}
         />
 
         {pagination && pagination.pages > 1 && (

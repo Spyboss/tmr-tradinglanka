@@ -6,6 +6,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { getInventory, deleteInventory } from '../../services/inventoryService';
 import { format } from 'date-fns';
 import useListCursor from '../../hooks/useListCursor';
+import ListEmptyState from '../../components/ListEmptyState';
 
 const { Option } = Select;
 
@@ -101,6 +102,21 @@ const InventoryList = () => {
       current: 1
     });
   };
+
+  const hasInventoryFilters = Boolean(searchText || filters.search || filters.status);
+  const inventoryEmptyState = hasInventoryFilters ? (
+    <ListEmptyState
+      title="No bikes match these filters"
+      description="Try changing your search or filters."
+    />
+  ) : (
+    <ListEmptyState
+      title="No bikes in inventory yet"
+      description="Add a bike to start tracking your stock."
+      actionLabel="Add bike"
+      onAction={() => navigate('/inventory/add')}
+    />
+  );
 
   const handleStatusFilter = (value) => {
     setFilters({
@@ -275,6 +291,7 @@ const InventoryList = () => {
             loading={loading}
             onChange={handleTableChange}
             rowClassName={cursor.rowClassName}
+            locale={{ emptyText: inventoryEmptyState }}
           />
         </div>
 
@@ -286,7 +303,7 @@ const InventoryList = () => {
               </Card>
             ))
           ) : (
-            inventory.map((item) => (
+            inventory.length === 0 ? inventoryEmptyState : inventory.map((item) => (
               <div key={item._id} className="bg-white dark:bg-slate-800 rounded-lg shadow p-4">
                 <div className="flex justify-between items-start gap-3">
                   <div className="min-w-0">

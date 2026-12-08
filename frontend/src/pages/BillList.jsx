@@ -6,6 +6,7 @@ import { formatColomboDate } from '../utils/formatDate'
 import { Table, Tag, Button, Space, Popconfirm, message, Spin, Input, Badge, Select, DatePicker, InputNumber, Modal } from 'antd'
 import { PlusOutlined, SearchOutlined, DownloadOutlined, EyeOutlined, EditOutlined, DeleteOutlined, FileExcelOutlined, PrinterOutlined } from '@ant-design/icons'
 import useListCursor from '../hooks/useListCursor'
+import ListEmptyState from '../components/ListEmptyState'
 
 const BillList = () => {
   const navigate = useNavigate()
@@ -129,6 +130,24 @@ const BillList = () => {
   const handleSearch = (value) => {
     setSearchText(value)
   }
+
+  const hasBillFilters = Boolean(
+    searchText || debouncedSearch || filters.status || filters.billType || filters.dateRange?.length
+    || filters.minAmount != null || filters.maxAmount != null
+  )
+  const billEmptyState = hasBillFilters ? (
+    <ListEmptyState
+      title="No bills match these filters"
+      description="Try changing your search or filters."
+    />
+  ) : (
+    <ListEmptyState
+      title="No bills yet"
+      description="Bills you create will appear here for you to manage."
+      actionLabel="Create a bill"
+      onAction={() => navigate('/bills/new')}
+    />
+  )
 
   const toggleBookmark = (billId) => {
     setBookmarks(prev => {
@@ -513,6 +532,7 @@ const BillList = () => {
           scroll={{ x: 'max-content' }}
           pagination={{ current: pagination.current, pageSize: pagination.pageSize, total: pagination.total, onChange: handlePageChange }}
           className="bg-white dark:bg-gray-800 rounded-lg shadow dark:border dark:border-gray-700"
+          locale={{ emptyText: billEmptyState }}
           rowClassName={cursor.rowClassName}
           onRow={(record) => ({
             onClick: () => { pushHistory(record._id); navigate(`/bills/${record._id}`) },
@@ -523,7 +543,7 @@ const BillList = () => {
       </div>
 
       <div className="md:hidden space-y-3">
-        {bills.map((bill) => (
+        {!loading && bills.length === 0 ? billEmptyState : bills.map((bill) => (
             <div key={bill._id} className="bg-white dark:bg-slate-800 rounded-lg shadow p-4">
               <div className="flex justify-between items-center">
                 <div>
