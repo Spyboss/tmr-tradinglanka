@@ -116,6 +116,59 @@ export function useAutoTour(id) {
 
 export function TourHost() {
   const { open, current, setCurrent, steps, stopTour } = useTour();
+  const tourSteps = useMemo(
+    () => steps.map(step => ({
+      ...step,
+      description: (
+        <div>
+          <div>{step.description}</div>
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">←</kbd>
+            {' / '}
+            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">→</kbd>
+            {' or '}
+            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">Enter</kbd>
+            {' to move · '}
+            <kbd className="rounded border border-slate-300 px-1 dark:border-slate-600">Esc</kbd>
+            {' to close'}
+          </p>
+        </div>
+      ),
+    })),
+    [steps]
+  );
+
+  useEffect(() => {
+    if (!open) return undefined;
+
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        stopTour();
+        return;
+      }
+
+      if (!['ArrowLeft', 'ArrowRight', 'Enter'].includes(event.key)) return;
+      const target = event.target;
+      if (
+        target instanceof Element
+        && target.closest('input, textarea, select, [contenteditable="true"]')
+      ) return;
+
+      event.preventDefault();
+      if (event.key === 'ArrowLeft') {
+        setCurrent(step => Math.max(0, step - 1));
+      } else if (current < steps.length - 1) {
+        setCurrent(step => Math.min(steps.length - 1, step + 1));
+      } else {
+        stopTour();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [current, open, setCurrent, steps.length, stopTour]);
+
   return (
     <Tour
       open={open && steps.length > 0}
@@ -123,7 +176,7 @@ export function TourHost() {
       onChange={setCurrent}
       onClose={stopTour}
       onFinish={stopTour}
-      steps={steps}
+      steps={tourSteps}
       zIndex={1200}
       disabledInteraction
     />
