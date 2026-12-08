@@ -430,8 +430,8 @@ const BillList = () => {
   // the search box after pressing Enter.
   if (loading && !initialized) {
     return (
-      <div className="flex justify-center items-center h-screen dark:bg-slate-900">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+      <div className="flex h-screen items-center justify-center dark:bg-slate-900">
+        <Spin size="large" tip="Loading bills..." />
       </div>
     )
   }

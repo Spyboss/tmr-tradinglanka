@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { Spin } from 'antd';
 import bikeModelService from '../../services/bikeModelService'; // Assuming this path is correct
 
 const BikeModelList = () => {
@@ -101,8 +102,8 @@ const BikeModelList = () => {
 
   if (loading) {
     return (
-      <div className="flex justify-center items-center h-64 dark:bg-slate-900">
-        <div className="text-center py-10 dark:text-gray-300">Loading bike models...</div>
+      <div className="flex h-64 items-center justify-center dark:bg-slate-900">
+        <Spin size="large" tip="Loading bike models..." />
       </div>
     );
   }

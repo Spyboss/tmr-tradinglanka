@@ -140,7 +140,6 @@ export default function Navbar() {
         <img src="/icon-192.png" alt="TMR" className="h-10 w-10 shrink-0 rounded-lg object-cover" />
         <span className="min-w-0">
           <strong className="block truncate text-[13px] font-semibold tracking-wide text-white">{dealerName}</strong>
-          <small className="mt-0.5 block text-[10px] font-medium uppercase tracking-[.16em] text-slate-400">Dealership workspace</small>
         </span>
       </Link>
 

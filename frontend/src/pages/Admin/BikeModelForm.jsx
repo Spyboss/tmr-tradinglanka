@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { Spin } from 'antd';
 import bikeModelService from '../../services/bikeModelService';
 
 const BikeModelForm = () => {
@@ -115,7 +116,7 @@ const BikeModelForm = () => {
   };
 
   if (loading && isEditing) {
-    return <div className="text-center py-10 dark:text-gray-300">Loading model details...</div>;
+    return <div className="flex min-h-64 items-center justify-center"><Spin size="large" tip="Loading model details..." /></div>;
   }
 
   return (
