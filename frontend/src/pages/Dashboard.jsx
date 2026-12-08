@@ -133,6 +133,14 @@ export default function Dashboard() {
   const dateLabel = new Intl.DateTimeFormat('en-LK', {
     weekday: 'long', month: 'long', day: 'numeric', year: 'numeric', timeZone: 'Asia/Colombo',
   }).format(now);
+  const colomboHour = Number(new Intl.DateTimeFormat('en-LK', {
+    hour: 'numeric', hourCycle: 'h23', timeZone: 'Asia/Colombo',
+  }).format(now));
+  const greeting = colomboHour < 12
+    ? { text: 'Good morning', emoji: '🌅' }
+    : colomboHour < 17
+      ? { text: 'Good afternoon', emoji: '☀️' }
+      : { text: 'Good evening', emoji: '🌙' };
   const unitsDelta = Number(monthly.soldUnitsMTD || 0) - Number(monthly.lastMonthSamePeriodUnits || 0);
   const unitsDeltaNote = unitsDelta === 0
     ? 'Same as last month'
@@ -143,7 +151,7 @@ export default function Dashboard() {
       <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 dark:border-slate-800 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight text-slate-950 dark:text-white sm:text-[28px]">Dashboard</h1>
-          <p className={`mt-1 text-sm ${muted}`}>Welcome back, {firstName} <span aria-hidden="true">·</span> {dateLabel}</p>
+          <p className={`mt-1 text-sm ${muted}`}>{greeting.text}, {firstName} <span aria-hidden="true">{greeting.emoji} · </span>{dateLabel}</p>
         </div>
         <div data-tour="dashboard-quick-actions" className="flex flex-wrap items-center gap-2">
           <Link to="/inventory/add" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"><PlusOutlined /> Add stock</Link>
