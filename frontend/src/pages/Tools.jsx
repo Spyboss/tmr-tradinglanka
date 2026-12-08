@@ -1,11 +1,14 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { Button } from 'antd';
 import { useAuth } from '../contexts/AuthContext';
-import { FileTextOutlined, FileSearchOutlined, ShoppingCartOutlined, BarChartOutlined, SafetyCertificateOutlined, SettingOutlined } from '@ant-design/icons';
+import { FileTextOutlined, FileSearchOutlined, ShoppingCartOutlined, BarChartOutlined, SafetyCertificateOutlined, SettingOutlined, QuestionCircleOutlined } from '@ant-design/icons';
+import { useTour } from '../contexts/TourContext';
 
 // Preserved navigation overview from the former home page.
 export default function Tools() {
   const { isAdmin } = useAuth();
+  const { startTour } = useTour();
   const groups = [
     { title: 'Bills', icon: <FileTextOutlined />, color: 'green', description: 'View and manage all bills', links: [['View Bills', '/bills'], ['Create Bill', '/bills/new']] },
     { title: 'Quotations', icon: <FileSearchOutlined />, color: 'orange', description: 'Manage quotations and invoices', links: [['View Quotations', '/quotations'], ['New Quotation', '/quotations/new']] },
@@ -27,7 +30,7 @@ export default function Tools() {
   // Matches the tour steps in tours.js: "Warranty Claims" -> tools-warranty-claims.
   const slug = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
   return <main className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-    <header><p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-400">Workspace</p><h1 className="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">Tools</h1><p className="mt-2 text-gray-600 dark:text-gray-400">Shortcuts for everyday dealership work.</p></header>
+    <header className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-400">Workspace</p><h1 className="mt-1 text-3xl font-bold text-gray-900 dark:text-gray-100">Tools</h1><p className="mt-2 text-gray-600 dark:text-gray-400">Shortcuts for everyday dealership work.</p></div><Button icon={<QuestionCircleOutlined />} onClick={() => startTour('tools')}>Take a tour</Button></header>
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
       {groups.map(group => <section key={group.title} data-tour={`tools-${slug(group.title)}`} className="rounded-2xl border border-gray-200 bg-white p-5 shadow-sm dark:border-gray-700 dark:bg-gray-800">
         <h2 className="flex items-center gap-2 text-lg font-semibold text-gray-900 dark:text-gray-100"><span className={iconTones[group.color]}>{group.icon}</span>{group.title}</h2>

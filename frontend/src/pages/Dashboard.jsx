@@ -9,12 +9,14 @@ import {
   ClockCircleOutlined,
   FileTextOutlined,
   PlusOutlined,
+  QuestionCircleOutlined,
   ReloadOutlined,
   ShoppingCartOutlined,
   WarningOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { useAutoTour, useTour } from '../contexts/TourContext';
 import { getInventoryReportAnalytics } from '../services/inventoryService';
 
 const money = value => `Rs. ${Number(value || 0).toLocaleString('en-LK', { maximumFractionDigits: 0 })}`;
@@ -92,6 +94,8 @@ function RevenueBars({ rows, maxValue }) {
 }
 
 export default function Dashboard() {
+  const { startTour } = useTour();
+  useAutoTour('dashboard');
   const [analytics, setAnalytics] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -157,6 +161,7 @@ export default function Dashboard() {
           <Link to="/inventory/add" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"><PlusOutlined /> Add stock</Link>
           <Link to="/bills/new" className="inline-flex items-center gap-2 rounded-lg bg-sky-700 px-3.5 py-2.5 text-sm font-semibold text-white transition hover:bg-sky-800 dark:bg-sky-500 dark:text-slate-950 dark:hover:bg-sky-400"><ShoppingCartOutlined /> New sale</Link>
           <Button aria-label="Refresh dashboard" icon={<ReloadOutlined />} onClick={load} loading={loading} size="large" />
+          <Button icon={<QuestionCircleOutlined />} onClick={() => startTour('dashboard')}>Take a tour</Button>
         </div>
       </header>
 
