@@ -135,9 +135,9 @@ const AppContent = () => {
         // token: { colorPrimary: '#00b96b' }, // Example: Custom primary color
       }}
     >
-      <div className={`min-h-screen bg-slate-50 dark:bg-slate-900 ${isAuthenticated ? 'lg:pl-[252px] lg:pt-16' : ''}`}>
+      <div className={`flex min-h-screen flex-col bg-slate-50 dark:bg-slate-900 ${isAuthenticated ? 'lg:pl-[252px] lg:pt-16' : ''}`}>
         <Navbar />
-        <main className={isAuthenticated && isDashboard ? 'min-w-0' : 'container mx-auto min-w-0 px-4 py-8'}>
+        <main className={`min-w-0 flex-1 ${isAuthenticated && isDashboard ? '' : 'container mx-auto px-4 py-8'}`}>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* Public routes */}
