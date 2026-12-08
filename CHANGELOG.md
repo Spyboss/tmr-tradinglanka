@@ -66,6 +66,7 @@ All notable changes to this project are documented in this file. The format foll
 - Shared CSV helpers (`backend/src/utils/csv.ts`) that quote values containing commas, quotes or line breaks, replacing the unescaped string joining previously used for the inventory CSV.
 
 ### Changed
+- Dashboard redesigned as a light, compact analytics workspace with a persistent dark navigation rail and the existing TMR mark. Theme and account controls now sit at the top right; mobile keeps them in the compact top bar. The Tools route retains its colored action grid. Dashboard figures still come from live inventory analytics, with no fabricated appointment data.
 - All generated PDFs are declared as PDF 1.4 instead of PDFKit's 1.3 default, the first version that carries an XMP metadata packet.
 - Dashboard cards restructured: Bills + New Bill merged into one card, Warranty Claims pulled out of Reports into its own card. Reports card reserved for future reporting entry points.
 - "Manage Models" link removed from navbar (now accessible via Dashboard Settings card for admins).

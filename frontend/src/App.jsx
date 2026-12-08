@@ -1,10 +1,10 @@
 import React, { useEffect, lazy, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { Toaster, toast } from 'react-hot-toast';
 import { ConfigProvider, theme as antdTheme } from 'antd'; // Import antd ConfigProvider and theme
 import { Spin } from 'antd';
 import Navbar from './components/Navbar';
-import { AuthProvider } from './contexts/AuthContext';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext'; // Import ThemeProvider and useTheme
 import ProtectedRoute from './components/ProtectedRoute';
 import PwaInstallPrompt from './components/PwaInstallPrompt';
@@ -99,7 +99,10 @@ const RouteFallback = () => (
 // Inner component to access ThemeContext and apply Ant Design theme
 const AppContent = () => {
   const { isDarkMode } = useTheme();
+  const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const isDashboard = location.pathname === '/';
 
   // Listen for friendly 403 events and route to /verify
   useEffect(() => {
@@ -132,9 +135,9 @@ const AppContent = () => {
         // token: { colorPrimary: '#00b96b' }, // Example: Custom primary color
       }}
     >
-      <div className="min-h-screen bg-gray-50 dark:bg-slate-900 flex flex-col">
+      <div className={`min-h-screen bg-slate-50 dark:bg-slate-900 ${isAuthenticated ? 'lg:pl-[252px] lg:pt-16' : ''}`}>
         <Navbar />
-        <main className="container mx-auto px-4 py-8 flex-grow">
+        <main className={isAuthenticated && isDashboard ? 'min-w-0' : 'container mx-auto min-w-0 px-4 py-8'}>
           <Suspense fallback={<RouteFallback />}>
             <Routes>
               {/* Public routes */}
@@ -187,7 +190,7 @@ const AppContent = () => {
             </Routes>
           </Suspense>
         </main>
-        <footer className="bg-gray-100 dark:bg-gray-800 py-4 text-center text-gray-600 dark:text-gray-400 text-sm mt-auto border-t border-gray-200 dark:border-gray-700">
+        <footer className="mt-8 border-t border-slate-200 bg-white py-4 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-950 dark:text-slate-400">
           <p>Made with ❤️ by Uminda <a href="https://uminda.dev" target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300">@uhadev</a></p>
         </footer>
         <Toaster position="top-right" />
