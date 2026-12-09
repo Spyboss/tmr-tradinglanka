@@ -10,6 +10,8 @@ import { generateProformaPDF } from '../services/proformaPdfService.js';
 import { authenticate, requireAdmin, requireOwnership, AuthRequest } from '../auth/auth.middleware.js';
 import { createBill, updateBillStatus } from '../controllers/billController.js';
 import logger from '../utils/logger.js';
+import { CSV_BOM, CSV_EOL, toCsvRow } from '../utils/csv.js';
+import { formatColomboDate, formatColomboIsoDate } from '../utils/dateFormat.js';
 
 const router = express.Router();
 const SRI_LANKA_MOBILE_REGEX = /^07\d{8}$/;
@@ -162,63 +164,85 @@ const calculateCompletedSaleAmounts = (bill: any) => {
   };
 };
 
+/**
+ * The bills list query, in one place.
+ *
+ * GET / and GET /export both go through this, so the file a user downloads can
+ * never select a different set of bills from the table they downloaded it from.
+ * The filters, the owner scoping and the search behaviour are all part of that
+ * promise and belong here rather than in either handler.
+ *
+ * Not a candidate for .lean(): encryption-plugin.ts decrypts the customer
+ * fields in a post('find') hook through doc.get()/doc.set(), which plain lean
+ * objects do not have.
+ */
+const buildBillsFilter = async (
+  req: AuthRequest,
+  query: Record<string, unknown>
+): Promise<Record<string, any>> => {
+  const { status, search, startDate, endDate, minAmount, maxAmount, billType } = query as Record<string, any>;
+
+  const filter: any = {};
+
+  // Filter by owner if not admin
+  const user = await req.app.locals.models?.User.findById(req.user?.id);
+  const isAdmin = user?.role === 'admin';
+
+  if (!isAdmin && req.user?.id) {
+    // Regular users can only see their own bills
+    filter.owner = req.user.id;
+  }
+
+  if (status) filter.status = status;
+  if (billType === 'advance') {
+    filter.isAdvancePayment = true;
+  } else if (billType) {
+    filter.billType = billType;
+    filter.isAdvancePayment = { $ne: true };
+  }
+
+  if (startDate || endDate) {
+    const range: any = {};
+    if (startDate) range.$gte = new Date(String(startDate));
+    if (endDate) range.$lte = new Date(String(endDate));
+    filter.billDate = range;
+  }
+
+  if (minAmount || maxAmount) {
+    const amountRange: any = {};
+    if (minAmount) amountRange.$gte = Number(minAmount);
+    if (maxAmount) amountRange.$lte = Number(maxAmount);
+    filter.totalAmount = amountRange;
+  }
+
+  // Add search query if provided
+  if (search) {
+    const tokens = String(search).split(/\s+/).filter(Boolean);
+    const regexes = tokens.map(t => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
+    filter.$or = [
+      { customerName: { $in: regexes } },
+      { customerNIC: { $in: regexes } },
+      { billNumber: { $in: regexes } },
+      { bikeModel: { $in: regexes } },
+      { customerPhone: { $in: regexes } },
+      { customerAddress: { $in: regexes } },
+      { chassisNumber: { $in: regexes } },
+      { motorNumber: { $in: regexes } }
+    ];
+  }
+
+  return filter;
+};
+
 // Get all bills with pagination and filtering - Protected route
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
-    const { page = 1, limit = 20, status, search, startDate, endDate, minAmount, maxAmount, billType } = req.query as any;
+    const { page = 1, limit = 20 } = req.query as any;
     const pageNum = parseInt(page as string) || 1;
     const limitNum = parseInt(limit as string) || 20;
     const skip = (pageNum - 1) * limitNum;
 
-    // Build filter query
-    const filter: any = {};
-
-    // Filter by owner if not admin
-    const user = await req.app.locals.models?.User.findById(req.user?.id);
-    const isAdmin = user?.role === 'admin';
-
-    if (!isAdmin && req.user?.id) {
-      // Regular users can only see their own bills
-      filter.owner = req.user.id;
-    }
-
-    if (status) filter.status = status;
-    if (billType === 'advance') {
-      filter.isAdvancePayment = true;
-    } else if (billType) {
-      filter.billType = billType;
-      filter.isAdvancePayment = { $ne: true };
-    }
-
-    if (startDate || endDate) {
-      const range: any = {};
-      if (startDate) range.$gte = new Date(String(startDate));
-      if (endDate) range.$lte = new Date(String(endDate));
-      filter.billDate = range;
-    }
-
-    if (minAmount || maxAmount) {
-      const amountRange: any = {};
-      if (minAmount) amountRange.$gte = Number(minAmount);
-      if (maxAmount) amountRange.$lte = Number(maxAmount);
-      filter.totalAmount = amountRange;
-    }
-
-    // Add search query if provided
-    if (search) {
-      const tokens = String(search).split(/\s+/).filter(Boolean);
-      const regexes = tokens.map(t => new RegExp(t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
-      filter.$or = [
-        { customerName: { $in: regexes } },
-        { customerNIC: { $in: regexes } },
-        { billNumber: { $in: regexes } },
-        { bikeModel: { $in: regexes } },
-        { customerPhone: { $in: regexes } },
-        { customerAddress: { $in: regexes } },
-        { chassisNumber: { $in: regexes } },
-        { motorNumber: { $in: regexes } }
-      ];
-    }
+    const filter = await buildBillsFilter(req, req.query as Record<string, unknown>);
 
     // Execute query with pagination
     const bills = await Bill.find(filter)
@@ -238,6 +262,88 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   } catch (error) {
     console.error('Error fetching bills:', error);
     res.status(500).json({ error: (error as Error).message });
+  }
+});
+
+/**
+ * Columns of the bills export, in the order the table shows them.
+ *
+ * The Actions column is left out: it holds buttons, not data. Amounts are
+ * written as plain numbers rather than the table's "Rs. 1,234" text, because a
+ * spreadsheet cell that cannot be summed is of no use to the accountant.
+ */
+const BILLS_EXPORT_COLUMNS = [
+  'BILL #',
+  'CUSTOMER NAME',
+  'PHONE',
+  'MODEL',
+  'TYPE',
+  'AMOUNT',
+  'STATUS',
+  'INVENTORY',
+  'DATE',
+];
+
+const billTypeLabel = (bill: any): string => {
+  if (bill.isAdvancePayment) return 'Advance Payment';
+  const type = String(bill.billType || '').toLowerCase();
+  if (type === 'cash') return 'Cash';
+  if (type === 'leasing') return 'Leasing';
+  return bill.billType ? String(bill.billType) : '';
+};
+
+const billStatusLabel = (status: unknown): string => {
+  const value = String(status || 'pending');
+  return value.charAt(0).toUpperCase() + value.slice(1);
+};
+
+const toBillsExportRow = (bill: any): string[] => [
+  bill.billNumber || String(bill._id || '').substring(0, 8),
+  bill.customerName || '',
+  bill.customerPhone || '',
+  bill.bikeModel || '',
+  billTypeLabel(bill),
+  String(bill.totalAmount ?? 0),
+  billStatusLabel(bill.status),
+  bill.inventoryItemId ? 'From Inventory' : 'Manual Entry',
+  formatColomboDate(bill.billDate || bill.createdAt),
+];
+
+/**
+ * GET /api/bills/export - the list behind the Export button, as CSV.
+ *
+ * It carries the list's own filters (search, status, type, dates, amounts) and
+ * deliberately no pagination: a file of one page out of twenty is a trap. The
+ * BOM and CRLF are what Excel on Windows needs to read the file as typed values
+ * rather than as ANSI text.
+ */
+router.get('/export', authenticate, async (req: AuthRequest, res: Response) => {
+  try {
+    const filter = await buildBillsFilter(req, req.query as Record<string, unknown>);
+    const bills = await Bill.find(filter).sort({ createdAt: -1 });
+
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader(
+      'Content-Disposition',
+      `attachment; filename="bills-${formatColomboIsoDate(new Date())}.csv"`
+    );
+
+    res.write(CSV_BOM);
+    res.write(toCsvRow(BILLS_EXPORT_COLUMNS) + CSV_EOL);
+
+    for (const bill of bills) {
+      res.write(toCsvRow(toBillsExportRow(bill)) + CSV_EOL);
+    }
+
+    res.end();
+  } catch (error) {
+    // Headers may already be on the wire once streaming has started, so the
+    // only safe thing left is to close the response.
+    if (!res.headersSent) {
+      res.status(500).json({ error: (error as Error).message });
+    } else {
+      res.end();
+    }
   }
 });
 

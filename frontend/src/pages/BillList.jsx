@@ -63,19 +63,27 @@ const BillList = () => {
     fetchBills()
   }, [pagination.current, pagination.pageSize, filters, debouncedSearch])
 
+  /**
+   * The filters the table sends. The export sends exactly the same ones, so a
+   * file can never describe a different set of bills from the one on screen.
+   */
+  const filterParams = () => ({
+    status: filters.status || undefined,
+    billType: filters.billType || undefined,
+    startDate: filters.dateRange?.[0]?.toISOString?.(),
+    endDate: filters.dateRange?.[1]?.toISOString?.(),
+    minAmount: filters.minAmount ?? undefined,
+    maxAmount: filters.maxAmount ?? undefined,
+    search: debouncedSearch || undefined
+  })
+
   const fetchBills = async () => {
     try {
       setLoading(true)
       const params = {
         page: pagination.current,
         limit: pagination.pageSize,
-        status: filters.status || undefined,
-        billType: filters.billType || undefined,
-        startDate: filters.dateRange?.[0]?.toISOString?.(),
-        endDate: filters.dateRange?.[1]?.toISOString?.(),
-        minAmount: filters.minAmount ?? undefined,
-        maxAmount: filters.maxAmount ?? undefined,
-        search: debouncedSearch || undefined
+        ...filterParams()
       }
       const response = await apiClient.get('/bills', { params })
 
@@ -248,26 +256,31 @@ const BillList = () => {
     }
   }
 
+  /**
+   * Download what the table is showing, with the same filters and no
+   * pagination: a file of one page out of twenty would be a trap.
+   */
   const handleExportToExcel = async () => {
     try {
       const blob = await apiClient.get('/bills/export', {
-        responseType: 'blob'
+        responseType: 'blob',
+        params: filterParams()
       })
 
       const url = URL.createObjectURL(blob);
 
       const link = document.createElement('a');
       link.href = url;
-      link.download = `Bills-Export-${new Date().toISOString().slice(0, 10)}.xlsx`;
+      link.download = `bills-${new Date().toISOString().slice(0, 10)}.csv`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
 
-      toast.success('Bills exported to Excel successfully');
+      toast.success('Bills exported');
     } catch (error) {
       console.error('Error exporting bills:', error);
-      toast.error('Failed to export bills');
+      toast.error('Failed to export bills: ' + (error.response?.data?.error || error.message || 'Server error'));
     }
   };
 
