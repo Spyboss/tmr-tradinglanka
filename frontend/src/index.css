@@ -36,6 +36,20 @@ html.dark {
   background-color: #0f172a; /* bg-slate-900 */
 }
 
+/*
+ * Keyboard focus is visible everywhere, once, from here.
+ *
+ * The app runs from the keyboard (g d, j/k, o, c, /), so an element with no
+ * visible focus ring is a state the user cannot see. :focus-visible keeps this
+ * off mouse clicks, and anything that already declares its own focus style
+ * still wins on specificity - this only fills in the places that had none.
+ * sky-600 reads at 4:1 on both the light and the dark background.
+ */
+:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 2px;
+}
+
 /* Dark Theme Form Input Fixes */
 .dark .ant-input,
 .dark .ant-input-affix-wrapper,
