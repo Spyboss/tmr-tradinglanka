@@ -15,7 +15,7 @@ export const TOURS = {
       },
       {
         title: 'Check the month',
-        description: 'These figures compare sales and revenue with last month, plus your month-end projection.',
+        description: 'Three numbers for the month: where it is heading, bikes standing for 90 days or more, and the value tied up in that aged stock.',
         target: '[data-tour="dashboard-metrics"]',
         placement: 'bottom',
       },
