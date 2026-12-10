@@ -5,13 +5,7 @@ import {
   ReloadOutlined,
   PlusOutlined,
   ShoppingCartOutlined,
-  ShoppingOutlined,
-  WarningOutlined,
   QuestionCircleOutlined,
-  BarChartOutlined,
-  RiseOutlined,
-  ClockCircleOutlined,
-  TrophyOutlined,
   CheckCircleOutlined,
 } from '@ant-design/icons';
 import { Link } from 'react-router-dom';
@@ -31,48 +25,25 @@ const compactMoney = value => {
   return n.toLocaleString('en-LK');
 };
 
-// Section colour identity: every part of the dashboard borrows the hue of the
-// page it links to (bills/sales = emerald, reports = indigo, inventory =
-// violet, warnings = amber), so colour tells you where a thing lives instead
-// of decorating it.
-const SECTIONS = {
-  sales: {
-    chip: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
-    link: 'text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200',
-    bar: 'bg-emerald-500 dark:bg-emerald-400',
-  },
-  reports: {
-    chip: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300',
-    link: 'text-indigo-700 hover:text-indigo-800 dark:text-indigo-300 dark:hover:text-indigo-200',
-    bar: 'bg-indigo-500 dark:bg-indigo-400',
-  },
-  inventory: {
-    chip: 'bg-violet-50 text-violet-700 dark:bg-violet-950/50 dark:text-violet-300',
-    link: 'text-violet-700 hover:text-violet-800 dark:text-violet-300 dark:hover:text-violet-200',
-    bar: 'bg-violet-500 dark:bg-violet-400',
-  },
-  warn: {
-    chip: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
-    link: 'text-amber-700 hover:text-amber-800 dark:text-amber-300 dark:hover:text-amber-200',
-    bar: 'bg-amber-500 dark:bg-amber-400',
-  },
-};
+// Direction B, editorial: typography carries the hierarchy instead of colour
+// chips. Serif display for figures and titles, hairline rules instead of card
+// boxes, monochrome bars, and exactly one signal colour (red) reserved for
+// money at risk, negative movement, and stock needing attention.
+const RULE = 'border-t-2 border-gray-950 dark:border-gray-100';
+const KICKER = 'text-[11px] font-semibold uppercase tracking-[0.22em] text-gray-500 dark:text-gray-400';
+const LINK = 'shrink-0 whitespace-nowrap text-sm font-medium text-gray-950 underline underline-offset-4 hover:text-red-700 dark:text-white dark:hover:text-red-400';
+const UP = 'text-emerald-700 dark:text-emerald-400';
+const DOWN = 'text-red-700 dark:text-red-400';
 
-// One panel pattern: hue chip, title, optional action on the right. Flat
-// surfaces with hairline borders, no nested cards or shadows.
-function Panel({ section, icon, title, subtitle, action, children, ...rest }) {
-  const s = SECTIONS[section];
+// One panel pattern: top rule, serif title, optional action on the right.
+// No box, no fill — the page reads as paper with rules, not stacked cards.
+function Panel({ title, subtitle, action, children, ...rest }) {
   return (
-    <article {...rest} className="rounded-lg border border-gray-200 bg-white p-5 dark:border-gray-700 dark:bg-gray-800 sm:p-6">
+    <article {...rest} className={`${RULE} pt-4`}>
       <div className="mb-5 flex items-start justify-between gap-3">
-        <div className="flex min-w-0 items-start gap-3">
-          <span className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-base ${s.chip}`}>
-            {icon}
-          </span>
-          <div className="min-w-0">
-            <h2 className="text-base font-semibold text-gray-900 dark:text-white">{title}</h2>
-            <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">{subtitle}</p>
-          </div>
+        <div className="min-w-0">
+          <h2 className="font-serif text-lg font-bold tracking-tight text-gray-950 dark:text-white">{title}</h2>
+          <p className="mt-0.5 font-serif text-sm italic text-gray-500 dark:text-gray-400">{subtitle}</p>
         </div>
         {action}
       </div>
@@ -81,19 +52,14 @@ function Panel({ section, icon, title, subtitle, action, children, ...rest }) {
   );
 }
 
-// Quiet metric: no card, just hairline separators between neighbours.
-function StripItem({ section, icon, label, value, note, flush = false }) {
-  const s = SECTIONS[section];
+// Quiet metric: no card, no icon — a small-caps label over a serif figure,
+// hairline separators between neighbours.
+function StripItem({ label, value, note, tone, flush = false }) {
   return (
-    <div className={`flex items-start gap-3 py-4 ${flush ? 'sm:pr-5' : 'sm:px-5'}`}>
-      <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-sm ${s.chip}`}>
-        {icon}
-      </span>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{label}</p>
-        <p className="mt-1 text-2xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white">{value}</p>
-        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{note}</p>
-      </div>
+    <div className={`py-4 ${flush ? 'sm:pr-6' : 'sm:px-6'}`}>
+      <p className={KICKER}>{label}</p>
+      <p className={`mt-2 font-serif text-3xl font-bold tracking-tight tabular-nums ${tone || 'text-gray-950 dark:text-white'}`}>{value}</p>
+      <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">{note}</p>
     </div>
   );
 }
@@ -163,14 +129,17 @@ export default function Dashboard() {
     ? 'Same as last month'
     : `${Math.abs(unitsDelta)} ${Math.abs(unitsDelta) === 1 ? 'bike' : 'bikes'} ${unitsDelta > 0 ? 'more' : 'fewer'} than last month`;
 
-  return <main className="mx-auto max-w-[1500px] space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-    <header className="flex flex-col gap-4 border-b border-gray-200 pb-5 dark:border-gray-700 sm:flex-row sm:items-end sm:justify-between">
+  return <main className="mx-auto max-w-[1500px] space-y-8 px-4 py-7 sm:px-6 lg:px-8">
+    <header className="flex flex-col gap-5 border-b-2 border-gray-950 pb-6 dark:border-gray-100 sm:flex-row sm:items-end sm:justify-between">
       <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500 dark:text-gray-400">TMR Trading Lanka · Business overview</p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-4xl">
+        <p className={KICKER}>
+          <span aria-hidden="true" className="mr-2 inline-block h-2 w-2 bg-red-700 align-middle dark:bg-red-500" />
+          TMR Trading Lanka · Business overview
+        </p>
+        <h1 className="mt-3 font-serif text-3xl font-bold tracking-tight text-gray-950 dark:text-white sm:text-4xl">
           {greeting.text}, {firstName} <span aria-hidden="true">{greeting.emoji}</span>
         </h1>
-        <p className="mt-2 max-w-xl text-sm text-gray-600 dark:text-gray-300">{dateLabel} · Track sales pace, revenue and stock health from one place.</p>
+        <p className="mt-2 max-w-xl font-serif text-sm italic text-gray-600 dark:text-gray-300">{dateLabel} · Track sales pace, revenue and stock health from one place.</p>
       </div>
       <div data-tour="dashboard-quick-actions" className="flex flex-wrap items-center gap-2">
         {updatedAt && !loading && (
@@ -178,52 +147,53 @@ export default function Dashboard() {
             Updated {updatedAt.toLocaleTimeString('en-LK', { hour: '2-digit', minute: '2-digit', hour12: false })}
           </span>
         )}
-        <Link to="/bills/new" className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700"><ShoppingCartOutlined />New sale</Link>
-        <Link to="/inventory/add" className="inline-flex items-center gap-2 rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700"><PlusOutlined />Add stock</Link>
+        <Link to="/bills/new" className="inline-flex items-center gap-2 rounded-md bg-gray-950 px-4 py-2.5 text-sm font-semibold text-white hover:bg-gray-800 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200"><ShoppingCartOutlined />New sale</Link>
+        <Link to="/inventory/add" className="inline-flex items-center gap-2 rounded-md border border-gray-300 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 dark:hover:bg-gray-700"><PlusOutlined />Add stock</Link>
         <Button aria-label="Refresh dashboard" icon={<ReloadOutlined />} onClick={load} loading={loading} size="large" />
         <Button data-tour="dashboard-guide" icon={<QuestionCircleOutlined />} onClick={() => startTour('dashboard')}>Take a tour</Button>
       </div>
     </header>
 
     {loading && (
-      <div data-tour-wait="dashboard-loading" aria-busy="true" aria-label="Loading dashboard" className="space-y-5">
-        <div className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
-          <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"><Skeleton active paragraph={{ rows: 4 }} title={false} /></div>
-          <div className="rounded-lg border border-gray-200 bg-white p-6 dark:border-gray-700 dark:bg-gray-800"><Skeleton active paragraph={{ rows: 4 }} title={false} /></div>
+      <div data-tour-wait="dashboard-loading" aria-busy="true" aria-label="Loading dashboard" className="space-y-8">
+        <div className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+          <div className={RULE}><Skeleton active paragraph={{ rows: 4 }} title={false} /></div>
+          <div className={RULE}><Skeleton active paragraph={{ rows: 4 }} title={false} /></div>
         </div>
-        <div className="rounded-lg border border-gray-200 bg-white px-6 py-4 dark:border-gray-700 dark:bg-gray-800"><Skeleton active paragraph={{ rows: 1 }} title={false} /></div>
+        <div className={RULE}><Skeleton active paragraph={{ rows: 1 }} title={false} /></div>
       </div>
     )}
     {!loading && error && <Alert type="error" showIcon message="Dashboard data could not be loaded" description="Your other pages are still available. Try refreshing the dashboard." action={<Button icon={<ReloadOutlined />} onClick={load}>Retry</Button>} />}
     {!loading && !error && analytics && <>
       <section data-tour="dashboard-metrics" aria-label="Key business metrics" className="grid grid-cols-1 divide-y divide-gray-200 border-y border-gray-200 dark:divide-gray-700 dark:border-gray-700 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-        <StripItem flush section="sales" icon={<RiseOutlined />} label="Projected month-end" value={`${Math.round(monthly.projectedMonthEndUnits || 0)} bikes`} note={`Target ${target} bikes`} />
-        <StripItem section="inventory" icon={<ClockCircleOutlined />} label="90+ day stock" value={`${penalty.totalUnits || 0} bikes`} note={`${penalty.totalModels || 0} models held`} />
-        <StripItem section="warn" icon={<WarningOutlined />} label="Value at risk" value={money(penalty.totalValueAtRisk)} note="Aged stock" />
+        <StripItem flush label="Projected month-end" value={`${Math.round(monthly.projectedMonthEndUnits || 0)} bikes`} note={`Target ${target} bikes`} />
+        <StripItem label="90+ day stock" value={`${penalty.totalUnits || 0} bikes`} note={`${penalty.totalModels || 0} models held`} />
+        <StripItem label="Value at risk" value={money(penalty.totalValueAtRisk)} note="Aged stock" tone="text-red-700 dark:text-red-400" />
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
+      <section className="grid grid-cols-1 gap-8 xl:grid-cols-[minmax(0,1.7fr)_minmax(300px,1fr)]">
         <Panel
           data-tour="dashboard-revenue"
-          section="reports"
-          icon={<BarChartOutlined />}
           title="Revenue overview"
-          subtitle="Monthly sales revenue · last 6 months"
-          action={<Link className={`shrink-0 whitespace-nowrap text-sm font-semibold ${SECTIONS.reports.link}`} to="/inventory/report">Full report <ArrowRightOutlined /></Link>}
+          subtitle="Monthly sales revenue, last six months"
+          action={<Link className={LINK} to="/inventory/report">Full report <ArrowRightOutlined /></Link>}
         >
           <div className="flex flex-wrap items-baseline gap-x-4 gap-y-2">
-            <p className="text-4xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-5xl">{money(monthly.revenueMTD)}</p>
-            <span className="inline-flex items-center rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300">
+            <p className="font-serif text-4xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-5xl">{money(monthly.revenueMTD)}</p>
+            <span className={`text-sm font-semibold tabular-nums ${Number(monthly.revenueTrendPercent || 0) >= 0 ? UP : DOWN}`}>
               {Number(monthly.revenueTrendPercent || 0) >= 0 ? '↑' : '↓'} {Math.abs(Number(revenueDelta))}% vs last month
             </span>
           </div>
           {revenue.length ? (
-            <div className="mt-6 grid h-44 grid-cols-6 items-end gap-3 border-b border-gray-200 pb-2 dark:border-gray-700" role="img" aria-label="Revenue by month bar chart">
-              {revenue.map(item => (
+            <div className="mt-6 grid h-44 grid-cols-6 items-end gap-3 border-b-2 border-gray-950 pb-2 dark:border-gray-100" role="img" aria-label="Revenue by month bar chart">
+              {revenue.map((item, index) => (
                 <div key={item.monthKey} className="flex h-full flex-col items-center justify-end gap-2">
                   <span className="max-w-full truncate text-[11px] tabular-nums text-gray-500 dark:text-gray-400" title={money(item.revenue)}>{compactMoney(item.revenue)}</span>
-                  <div className={`w-full rounded-t-sm transition-[height] ${SECTIONS.reports.bar}`} style={{ height: `${Math.max(4, Number(item.revenue || 0) / maxRevenue * 62)}%` }} />
-                  <span className="text-xs text-gray-500 dark:text-gray-400">{item.label}</span>
+                  <div
+                    className={`w-full transition-[height] ${index === revenue.length - 1 ? 'bg-red-700 dark:bg-red-500' : 'bg-gray-900 dark:bg-gray-200'}`}
+                    style={{ height: `${Math.max(4, Number(item.revenue || 0) / maxRevenue * 62)}%` }}
+                  />
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">{item.label}</span>
                 </div>
               ))}
             </div>
@@ -232,51 +202,47 @@ export default function Dashboard() {
 
         <Panel
           data-tour="dashboard-sales-pace"
-          section="sales"
-          icon={<ShoppingOutlined />}
           title="Sales pace"
           subtitle={monthly.monthLabel || 'This month'}
         >
-          <p className="text-4xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-5xl">
+          <p className="font-serif text-4xl font-bold tracking-tight tabular-nums text-gray-950 dark:text-white sm:text-5xl">
             {monthly.soldUnitsMTD || 0}
-            <span className="ml-2 text-base font-medium text-gray-500 dark:text-gray-400">bikes sold</span>
+            <span className="ml-2 font-sans text-base font-medium text-gray-500 dark:text-gray-400">bikes sold</span>
           </p>
-          <p className="mt-1.5 text-sm text-gray-500 dark:text-gray-400">{unitsDeltaNote}</p>
-          <div className="mt-5 h-2 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-700">
-            <div className={`h-full rounded-full ${SECTIONS.sales.bar}`} style={{ width: `${pace}%` }} />
+          <p className="mt-1.5 font-serif text-sm italic text-gray-600 dark:text-gray-300">{unitsDeltaNote}</p>
+          <div className="mt-5 h-1.5 overflow-hidden bg-gray-200 dark:bg-gray-700">
+            <div className="h-full bg-gray-950 dark:bg-gray-100" style={{ width: `${pace}%` }} />
           </div>
           <div className="mt-2 flex justify-between text-xs text-gray-500 dark:text-gray-400">
             <span>{Math.round(pace)}% of target</span>
             <span className="tabular-nums">{target} bikes</span>
           </div>
           <div className="mt-5 flex items-baseline justify-between border-t border-gray-200 pt-4 dark:border-gray-700">
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">Expected by today</p>
-            <p className="text-lg font-bold tabular-nums text-gray-950 dark:text-white">{Math.round(monthly.expectedUnitsByToday || 0)} bikes</p>
+            <p className={KICKER}>Expected by today</p>
+            <p className="font-serif text-lg font-bold tabular-nums text-gray-950 dark:text-white">{Math.round(monthly.expectedUnitsByToday || 0)} bikes</p>
           </div>
         </Panel>
       </section>
 
-      <section className="grid grid-cols-1 gap-5 xl:grid-cols-2">
+      <section className="grid grid-cols-1 gap-8 xl:grid-cols-2">
         <Panel
           data-tour="dashboard-models"
-          section="sales"
-          icon={<TrophyOutlined />}
           title="Popular models"
           subtitle="Units sold in the current month"
-          action={<Link className={`shrink-0 whitespace-nowrap text-sm font-semibold ${SECTIONS.reports.link}`} to="/inventory/report">View report <ArrowRightOutlined /></Link>}
+          action={<Link className={LINK} to="/inventory/report">View report <ArrowRightOutlined /></Link>}
         >
           {currentModels.length ? (
             <div className="space-y-4">
               {currentModels.map((row, index) => (
-                <div key={row.modelId || row.modelName} className="grid grid-cols-[1.3rem_minmax(0,1fr)_2rem] items-center gap-3">
-                  <span className="text-xs font-semibold tabular-nums text-gray-400">0{index + 1}</span>
+                <div key={row.modelId || row.modelName} className="grid grid-cols-[1.6rem_minmax(0,1fr)_2.4rem] items-center gap-3">
+                  <span className="font-serif text-sm font-semibold tabular-nums text-gray-400 dark:text-gray-500">{index + 1}.</span>
                   <div className="min-w-0">
                     <div className="mb-1 flex justify-between gap-3 text-sm">
                       <span className="truncate font-medium text-gray-800 dark:text-gray-200">{row.modelName}</span>
                       <span className="font-semibold tabular-nums text-gray-900 dark:text-white">{row.sold}</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-gray-100 dark:bg-gray-700">
-                      <div className={`h-1.5 rounded-full ${SECTIONS.sales.bar}`} style={{ width: `${row.sold / maxModelSales * 100}%` }} />
+                    <div className="h-1 bg-gray-200 dark:bg-gray-700">
+                      <div className="h-1 bg-gray-950 dark:bg-gray-100" style={{ width: `${row.sold / maxModelSales * 100}%` }} />
                     </div>
                   </div>
                   <span className="text-xs text-gray-400">bikes</span>
@@ -288,32 +254,30 @@ export default function Dashboard() {
 
         <Panel
           data-tour="dashboard-stock-alerts"
-          section="warn"
-          icon={<WarningOutlined />}
           title="Stock needing attention"
           subtitle="Available bikes held for 90+ days"
         >
           {alerts.length ? (
-            <div className="space-y-2">
+            <div className="divide-y divide-gray-200 dark:divide-gray-700">
               {alerts.slice(0, 4).map(row => (
-                <Link key={row.modelId || row.modelName} to="/inventory/report" className="flex items-center justify-between gap-3 rounded-md bg-amber-50/70 p-3 hover:bg-amber-100 dark:bg-amber-950/20 dark:hover:bg-amber-950/40">
+                <Link key={row.modelId || row.modelName} to="/inventory/report" className="flex items-center justify-between gap-3 border-l-2 border-red-700 py-3 pl-3 hover:bg-gray-50 dark:border-red-500 dark:hover:bg-gray-800/60">
                   <span className="min-w-0">
                     <span className="block truncate text-sm font-medium text-gray-800 dark:text-gray-200">{row.modelName}</span>
                     <span className="mt-0.5 block text-xs text-gray-500 dark:text-gray-400">Oldest: {row.oldestAgeDays} days</span>
                   </span>
                   <span className="shrink-0 text-right">
-                    <span className="block text-sm font-semibold tabular-nums text-amber-800 dark:text-amber-300">{row.agedUnits} bikes</span>
-                    <span className="mt-0.5 block text-xs tabular-nums text-gray-500 dark:text-gray-400">{money(row.stockValueAtRisk)}</span>
+                    <span className="block text-sm font-semibold tabular-nums text-gray-900 dark:text-white">{row.agedUnits} bikes</span>
+                    <span className="mt-0.5 block text-xs tabular-nums text-red-700 dark:text-red-400">{money(row.stockValueAtRisk)}</span>
                   </span>
                 </Link>
               ))}
             </div>
           ) : (
-            <div className="flex items-center gap-2 rounded-md bg-emerald-50 p-4 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-300">
+            <div className="flex items-center gap-2 py-3 text-sm text-emerald-700 dark:text-emerald-400">
               <CheckCircleOutlined /> No available bikes have crossed the 90-day threshold.
             </div>
           )}
-          <Link to="/inventory/report" className={`mt-4 inline-flex items-center gap-2 text-sm font-semibold ${SECTIONS.reports.link}`}>
+          <Link to="/inventory/report" className="mt-4 inline-flex items-center gap-2 text-sm font-medium text-gray-950 underline underline-offset-4 hover:text-red-700 dark:text-white dark:hover:text-red-400">
             Open inventory analytics <ArrowRightOutlined />
           </Link>
         </Panel>
