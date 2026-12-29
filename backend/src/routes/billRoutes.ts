@@ -11,7 +11,7 @@ import { authenticate, requireAdmin, requireOwnership, AuthRequest } from '../au
 import { createBill, updateBillStatus } from '../controllers/billController.js';
 import logger from '../utils/logger.js';
 import { CSV_BOM, CSV_EOL, toCsvRow } from '../utils/csv.js';
-import { formatColomboDate, formatColomboIsoDate } from '../utils/dateFormat.js';
+import { formatColomboDate, formatColomboIsoDate, resolveBillSaleDate } from '../utils/dateFormat.js';
 
 const router = express.Router();
 const SRI_LANKA_MOBILE_REGEX = /^07\d{8}$/;
@@ -491,6 +491,11 @@ router.put('/:id', authenticate, async (req: AuthRequest, res: Response) => {
       req.body.customerPhone = nextPhone;
     }
 
+    // Completed sales inherit the bill's sale date so historical bills and
+    // backfilled sales do not count as sold in the month they were entered.
+    const isCompleted = String(req.body.status || bill.status || '').toLowerCase() === 'completed';
+    const saleDate = resolveBillSaleDate(req.body.billDate !== undefined ? req.body.billDate : bill.billDate);
+
     const oldInventoryItemId = bill.inventoryItemId ? String(bill.inventoryItemId) : null;
     // Only change inventoryItemId if explicitly provided in the request body.
     // If not provided, preserve the existing link instead of treating it as "remove".
@@ -562,7 +567,7 @@ router.put('/:id', authenticate, async (req: AuthRequest, res: Response) => {
                   motorNumber: motor,
                   chassisNumber: chassis,
                   status: BikeStatus.AVAILABLE,
-                  dateAdded: new Date(),
+                  dateAdded: isCompleted ? saleDate : new Date(),
                   notes: req.body.colour || '',
                   addedBy: req.user?.id
                 }], { session });
@@ -603,7 +608,6 @@ router.put('/:id', authenticate, async (req: AuthRequest, res: Response) => {
     }
 
     if (newInventoryItemId && newInventoryItemId !== oldInventoryItemId) {
-      const isCompleted = (req.body.status || bill.status || '').toLowerCase() === 'completed';
       claimedNewInventory = await BikeInventory.findOneAndUpdate(
         {
           _id: newInventoryItemId,
@@ -612,7 +616,7 @@ router.put('/:id', authenticate, async (req: AuthRequest, res: Response) => {
         },
         {
           status: isCompleted ? BikeStatus.SOLD : BikeStatus.RESERVED,
-          dateSold: isCompleted ? new Date() : null,
+          dateSold: isCompleted ? saleDate : null,
           billId: bill._id
         },
         { new: true, session }

@@ -7,6 +7,7 @@ import { AuthRequest } from '../auth/auth.middleware.js';
 import { AppError } from '../middleware/errorHandler.js';
 import logger from '../utils/logger.js';
 import { sendReviewRequest } from '../services/whatsappBotService.js';
+import { resolveBillSaleDate } from '../utils/dateFormat.js';
 
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const SRI_LANKA_MOBILE_REGEX = /^07\d{8}$/;
@@ -24,6 +25,7 @@ export const createBill = async (req: AuthRequest, res: Response, next: NextFunc
     logger.info(`Received bill data`);
     
     const billData = req.body;
+    const saleDate = resolveBillSaleDate(billData.billDate);
 
     const normalizedCustomerPhone = typeof billData.customerPhone === 'string'
       ? billData.customerPhone.trim()
@@ -128,7 +130,7 @@ export const createBill = async (req: AuthRequest, res: Response, next: NextFunc
                 motorNumber: motor,
                 chassisNumber: chassis,
                 status: BikeStatus.AVAILABLE,
-                dateAdded: new Date(),
+                dateAdded: saleDate,
                 notes: billData.colour || '',
                 addedBy: billData.owner
               }], { session });
@@ -225,7 +227,7 @@ export const createBill = async (req: AuthRequest, res: Response, next: NextFunc
           billData.inventoryItemId,
           {
             status: BikeStatus.SOLD,
-            dateSold: new Date(),
+            dateSold: saleDate,
             billId: savedBill._id
           },
           { session }
@@ -305,7 +307,7 @@ export const updateBillStatus = async (req: AuthRequest, res: Response, next: Ne
           bill.inventoryItemId,
           {
             status: BikeStatus.SOLD,
-            dateSold: new Date(),
+            dateSold: resolveBillSaleDate(bill.billDate),
             billId: bill._id
           },
           { session }

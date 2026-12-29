@@ -300,7 +300,7 @@ const BillGeneratorUnified = () => {
               if (preferred) {
                 await apiClient.put(`/bills/${billId}`, { inventoryItemId: preferred._id || preferred.id });
                 if (isCompleted && (preferred.status || '').toLowerCase() !== 'sold') {
-                  await updateInventory(preferred._id || preferred.id, { status: 'sold', dateSold: new Date().toISOString(), billId });
+                  await updateInventory(preferred._id || preferred.id, { status: 'sold', dateSold: billData.billDate || new Date().toISOString(), billId });
                 }
                 toast.success('Linked to existing inventory item');
                 linked = true;

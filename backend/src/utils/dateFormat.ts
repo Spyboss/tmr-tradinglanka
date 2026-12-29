@@ -39,3 +39,18 @@ export const formatColomboIsoDate = (value?: string | Date | null): string => {
     day: '2-digit'
   }).format(d);
 };
+
+/**
+ * Inventory sale dates should follow the bill's sale date so historical bills
+ * and backfilled sales land in the correct month instead of today's month.
+ */
+export const resolveBillSaleDate = (billDate?: string | Date | null, fallback: Date = new Date()): Date => {
+  if (billDate instanceof Date) {
+    return Number.isNaN(billDate.getTime()) ? fallback : billDate;
+  }
+  if (typeof billDate === 'string' && billDate.trim()) {
+    const parsed = new Date(billDate);
+    if (!Number.isNaN(parsed.getTime())) return parsed;
+  }
+  return fallback;
+};
